@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /main/
+Disallow: /404/
+Disallow: /scan/
+Sitemap: https://alpha-shaheen.pages.dev/sit/sitemap.xml

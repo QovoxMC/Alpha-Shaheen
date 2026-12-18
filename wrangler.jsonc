@@ -1,0 +1,13 @@
+{
+  "name": "name-platform",
+  "main": "404/worker.js",
+  "compatibility_date": "2026-11-22",
+  "keep_vars": true,
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": ["/*.js", "/*/*.js", "/*/*/*.js", "/*.mjs", "/*/*/*.mjs", "/*.css", "/*/*.css", "/*.json", "/*/*.json", "/*.txt", "/*/*.txt", "/*.md", "/*/*.md"]
+  }
+}
