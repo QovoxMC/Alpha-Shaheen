@@ -400,3 +400,6 @@ body.sidebar-collapsed .side-sub{display:none}
 .course-card:hover{border-color:#F59E0B;box-shadow:0 16px 36px -18px rgba(245,158,11,.35)}
 .res-bar.ok{fill:#10B981}
 .results-legend .leg.ok::before{background:#10B981}
+.pl-mark{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;color:rgba(255,255,255,.78);background:rgba(9,13,26,.52);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.14);border-radius:6px;text-shadow:0 1px 3px rgba(0,0,0,.85);direction:rtl;font-family:var(--body);font-weight:600;box-sizing:border-box}
+.pl-mark:empty{display:none}
+.pl-tile{opacity:.09;gap:18px;pointer-events:none}

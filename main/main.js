@@ -461,14 +461,14 @@ async function renderLecture(courseId, lectureId, itemId) {
   if (it.kind === 'video') {
     const saved = await DB.get('kv', posKey);
     Player.video(stage, {
-      url: r.url, mark: r.mark, resume: saved && typeof saved.t === 'number' ? saved.t : 0,
+      url: r.url, mark: (r.mark && (r.mark.name || r.mark.phone)) ? r.mark : (user ? { name: user.name || '', phone: user.studentPhone || user.phone || '' } : {}), resume: saved && typeof saved.t === 'number' ? saved.t : 0,
       onProgress: (t, d) => { if (Number.isFinite(t)) DB.put('kv', { t: d && t > d - 8 ? 0 : t, at: Date.now() }, posKey); },
       onEnd: () => { if (!done.has(itemKey(l, it))) setItem(l, it, true); },
       refresh: async () => { const x = await ask('stream'); return x.ok ? x.url : ''; },
       onWatched: session ? async share => { const x = await App.api('watched', { token, session, share }); if (x.ok) { count(x); feedback(box, x.used >= x.views ? 'دي كانت آخر مشاهدة مسموحة للفيديو ده.' : `اتحسبت مشاهدة. فاضلك ${x.views - x.used} من ${x.views}.`, 'info'); } } : null
     });
   } else {
-    Player.pdf(stage, { url: r.url, mark: r.mark, tab: async () => { const x = await ask('tab'); if (!x.ok) feedback(box, App.message(x.code)); return x.ok ? x.url : ''; } });
+    Player.pdf(stage, { url: r.url, mark: (r.mark && (r.mark.name || r.mark.phone)) ? r.mark : (user ? { name: user.name || '', phone: user.studentPhone || user.phone || '' } : {}), tab: async () => { const x = await ask('tab'); if (!x.ok) feedback(box, App.message(x.code)); return x.ok ? x.url : ''; } });
   }
 }
 async function loadWallet() {
