@@ -45,24 +45,41 @@ const Player = (() => {
     if (ro) ro.observe(root);
     document.addEventListener('fullscreenchange', clampPos);
     document.addEventListener('webkitfullscreenchange', clampPos);
+    let badCount = 0;
+    const startedAt = Date.now();
     const check = () => {
       if (!root.isConnected) { clearTimeout(timer); clearInterval(checkTimer); watch.disconnect(); if (ro) ro.disconnect(); document.removeEventListener('fullscreenchange', clampPos); document.removeEventListener('webkitfullscreenchange', clampPos); return; }
-      if (blocked || !onTamper) return;
+      if (blocked || !onTamper || !text) return;
+      if (Date.now() - startedAt < 1800) return;
       const host = root.getBoundingClientRect();
       if (document.hidden || host.width < 60 || host.height < 40) return;
       const style = getComputedStyle(wm), r = wm.getBoundingClientRect();
       let hidden = false;
-      for (let n = wm; n && n !== root.parentElement; n = n.parentElement) { const s = getComputedStyle(n); if (s.display === 'none' || s.visibility !== 'visible' || Number(s.opacity) < 0.15) hidden = true; }
+      for (let n = wm; n && n !== root.parentElement; n = n.parentElement) {
+        const s = getComputedStyle(n);
+        if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse' || Number(s.opacity) < 0.05) { hidden = true; break; }
+      }
       const ts = getComputedStyle(tile);
-      const tileBad = tile.parentNode !== root || tile.className !== 'pl-tile' || tile.children.length !== 12 || [...tile.children].some(n => n.textContent !== text) || ts.display === 'none' || ts.visibility !== 'visible' || Number(ts.opacity) < 0.04;
-      const outOfBounds = r.right <= host.left || r.left >= host.right || r.bottom <= host.top || r.top >= host.bottom;
-      if (outOfBounds && wm.parentNode === root && !hidden) { clampPos(); return; }
-      const bad = hidden || tileBad || wm.parentNode !== root || wm.textContent !== text || wm.className !== 'pl-mark' || style.clipPath !== 'none' || r.width < 8 || r.height < 8;
-      if (bad) { blocked = true; clearTimeout(timer); onTamper(); }
+      const tileBad = tile.parentNode !== root || tile.className !== 'pl-tile' || tile.children.length !== 12 || [...tile.children].some(n => n.textContent !== text) || ts.display === 'none' || ts.visibility === 'hidden' || Number(ts.opacity) < 0.01;
+      const outOfBounds = r.width > 0 && r.height > 0 && (r.right <= host.left || r.left >= host.right || r.bottom <= host.top || r.top >= host.bottom);
+      if (outOfBounds && wm.parentNode === root && !hidden) { clampPos(); badCount = 0; return; }
+      const clip = style.clipPath || 'none';
+      const clipped = clip !== 'none' && clip !== '';
+      const bad = hidden || tileBad || wm.parentNode !== root || wm.textContent !== text || wm.className !== 'pl-mark' || clipped;
+      if (bad) {
+        badCount += 1;
+        if (badCount >= 3) { blocked = true; clearTimeout(timer); onTamper(); }
+      } else {
+        badCount = 0;
+      }
     };
-    const watch = new MutationObserver(check);
-    watch.observe(root, { childList: true, subtree: true, attributes: true, characterData: true });
-    checkTimer = setInterval(check, 500);
+    const watch = new MutationObserver(() => {
+      if (blocked || !onTamper || !text) return;
+      if (wm.parentNode !== root) root.append(wm);
+      if (tile.parentNode !== root) root.insertBefore(tile, wm);
+    });
+    watch.observe(root, { childList: true, subtree: false });
+    checkTimer = setInterval(check, 1000);
     return () => { clearTimeout(timer); clearInterval(checkTimer); watch.disconnect(); if (ro) ro.disconnect(); document.removeEventListener('fullscreenchange', clampPos); document.removeEventListener('webkitfullscreenchange', clampPos); };
   }
   function destroy() { if (active) { active(); active = null; } }

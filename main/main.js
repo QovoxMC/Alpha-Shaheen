@@ -90,9 +90,9 @@ function showUser(data) {
   $('#user-grade').textContent = user.grade;
   const photo = typeof user.photoUrl === 'string' && /^https:\/\//.test(user.photoUrl) ? user.photoUrl : user.photo && /^https:\/\/i\.ibb\.co\//.test(user.photo) ? user.photo : '';
   const letter = Array.from(String(user.name || '').trim())[0] || 'S';
-  for (const id of ['#user-initials', '#top-initials', '#profile-placeholder']) { const n = $(id); if (n) { n.textContent = letter; n.hidden = false; } }
+  for (const id of ['#user-initials', '#profile-placeholder']) { const n = $(id); if (n) { n.textContent = letter; n.hidden = false; } }
   const shown = (img, ok) => { img.hidden = !ok; if (img.id === 'profile-photo' && $('#profile-placeholder')) $('#profile-placeholder').hidden = ok; };
-  for (const id of ['#user-photo', '#top-photo', '#profile-photo']) {
+  for (const id of ['#user-photo', '#profile-photo']) {
     const img = $(id);
     if (!img) continue;
     if (!photo) { img.onload = img.onerror = null; img.removeAttribute('src'); shown(img, false); continue; }
@@ -330,11 +330,16 @@ function renderCourseView(id, openId) {
     head.addEventListener('click', () => { const on = !box.classList.contains('open'); box.classList.toggle('open', on); head.setAttribute('aria-expanded', String(on)); });
     box.append(head, body); lectures.append(box);
   });
-  const intro = el('section', 'course-intro'); intro.append(el('h3', 'section-label', 'عن الدورة'));
   const paras = String(c.description || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
-  if (paras.length) paras.forEach(t => intro.append(el('p', '', t))); else intro.append(el('p', 'muted', 'التعريف بالدورة هيتضاف قريب.'));
   const lecBox = el('section', 'course-lectures'); lecBox.append(el('h3', 'section-label', 'محتوى الدورة'), lectures);
-  const split = el('div', 'course-split'); split.append(intro, lecBox);
+  const split = el('div', paras.length ? 'course-split' : 'course-split single');
+  if (paras.length) {
+    const intro = el('section', 'course-intro'); intro.append(el('h3', 'section-label', 'عن الدورة'));
+    paras.forEach(t => intro.append(el('p', '', t)));
+    split.append(intro, lecBox);
+  } else {
+    split.append(lecBox);
+  }
   view.replaceChildren(el('div', 'view-back'), head, fb, split);
   if (openId) requestAnimationFrame(() => { const t = document.getElementById('lec-' + openId); if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
   view.firstChild.append(back);
@@ -839,4 +844,3 @@ setupNotify();
 loadUser();
 })();
 
-(() => { const btn = document.querySelector("#top-profile"), menu = document.querySelector("#user-menu"); if (!btn || !menu) return; const set = on => { menu.hidden = !on; btn.setAttribute("aria-expanded", String(on)); }; btn.addEventListener("click", e => { e.stopPropagation(); set(menu.hidden); }); document.addEventListener("click", e => { if (!menu.contains(e.target)) set(false); }); document.addEventListener("keydown", e => { if (e.key === "Escape") set(false); }); menu.querySelectorAll("a").forEach(x => x.addEventListener("click", () => set(false))); document.querySelector("#menu-logout").addEventListener("click", () => { set(false); document.querySelector("[data-logout]").click(); }); })();

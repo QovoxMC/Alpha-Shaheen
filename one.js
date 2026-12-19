@@ -8,6 +8,11 @@ window.APP_CONFIG = Object.freeze({
   apis: Object.freeze(NORMALIZED_APIS)
 });
 const BASE = new URL('.', (document.currentScript && document.currentScript.src) || location.href);
+const LS = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  put(k, v) { try { localStorage.setItem(k, String(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
 const Vault = (() => {
   const NAME = 'sc-vault-1';
   const keyUrl = k => 'https://sc.vault.invalid/' + encodeURIComponent(k);
@@ -75,7 +80,7 @@ const DB = (() => {
     });
   }
   return {
-    persistent: async () => !!(await open()) || ('caches' in window),
+    persistent: async () => { try { localStorage.setItem('as-ok', '1'); localStorage.removeItem('as-ok'); return true; } catch {} return !!(await open()) || ('caches' in window); },
     get: (name, key) => run(name, 'readonly', st => st.get(key), m => m.get(key)),
     put: (name, value, key) => run(name, 'readwrite', st => (key === undefined ? st.put(value) : st.put(value, key)), m => { m.set(key === undefined ? value[keys[name]] : key, value); }),
     del: (name, key) => run(name, 'readwrite', st => st.delete(key), m => { m.delete(key); }),
@@ -110,31 +115,31 @@ const App = (() => {
   function legacy(k) { try { const v = localStorage.getItem(k); localStorage.removeItem(k); return v; } catch { return null; } }
   const ready = (async () => {
     const oldToken = legacy('sc-token'), oldTheme = legacy('sc-theme');
-    if (oldToken) { await DB.put('kv', oldToken, 'token'); await Vault.put('token', oldToken); }
-    if (oldTheme) await DB.put('kv', oldTheme, 'theme');
+    if (oldToken && /^[a-f0-9]{64}$/.test(oldToken)) { LS.put('as-token', oldToken); await DB.put('kv', oldToken, 'token'); await Vault.put('token', oldToken); }
+    if (oldTheme) { LS.put('as-theme', oldTheme); await DB.put('kv', oldTheme, 'theme'); }
     let tok = await DB.get('kv', 'token');
-    if (!tok) {
-      const vt = await Vault.get('token');
-      if (vt && /^[a-f0-9]{64}$/.test(vt)) { tok = vt; await DB.put('kv', vt, 'token'); }
-    } else {
+    if (typeof tok !== 'string' || !/^[a-f0-9]{64}$/.test(tok)) tok = LS.get('as-token');
+    if (typeof tok !== 'string' || !/^[a-f0-9]{64}$/.test(tok)) tok = await Vault.get('token');
+    if (typeof tok === 'string' && /^[a-f0-9]{64}$/.test(tok)) {
+      cache.token = tok;
+      LS.put('as-token', tok);
+      DB.put('kv', tok, 'token');
       Vault.put('token', tok);
+    } else {
+      cache.token = null;
     }
-    cache.token = tok || null;
-    cache.theme = (await DB.get('kv', 'theme')) === 'light' ? 'light' : 'dark';
+    const savedTheme = (await DB.get('kv', 'theme')) || LS.get('as-theme');
+    cache.theme = savedTheme === 'light' ? 'light' : 'dark';
     let device = await DB.get('kv', 'device');
-    if (typeof device !== 'string' || !/^[a-f0-9]{32}$/.test(device)) {
-      const vd = await Vault.get('device');
-      if (vd && /^[a-f0-9]{32}$/.test(vd)) device = vd;
-    }
+    if (typeof device !== 'string' || !/^[a-f0-9]{32}$/.test(device)) device = LS.get('as-device');
+    if (typeof device !== 'string' || !/^[a-f0-9]{32}$/.test(device)) device = await Vault.get('device');
     if (typeof device === 'string' && /^[a-f0-9]{32}$/.test(device)) {
       cache.device = device;
-      await DB.put('kv', device, 'device');
-      await Vault.put('device', device);
     } else {
       cache.device = await hardwareDevice();
-      await DB.put('kv', cache.device, 'device');
-      await Vault.put('device', cache.device);
     }
+    LS.put('as-device', cache.device);
+    await Promise.all([DB.put('kv', cache.device, 'device'), Vault.put('device', cache.device)]);
     const savedIdx = Number(await DB.get('kv', 'api-idx') ?? await Vault.get('api-idx'));
     if (Number.isInteger(savedIdx) && savedIdx >= 0 && savedIdx < APIS.length) cache.apiIdx = savedIdx;
     else if (APIS.length > 1) { cache.apiIdx = Math.floor(Math.random() * APIS.length); DB.put('kv', cache.apiIdx, 'api-idx'); Vault.put('api-idx', String(cache.apiIdx)); }
@@ -155,7 +160,7 @@ const App = (() => {
       const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
       applyTheme(t);
       cache.theme = t;
-      DB.put('kv', t, 'theme');
+      LS.put('as-theme', t); DB.put('kv', t, 'theme');
     }));
   }
   const messages = {
@@ -365,8 +370,8 @@ const App = (() => {
     busy(btn, on) { btn.disabled = on; btn.classList.toggle('loading', on); btn.setAttribute('aria-busy', String(on)); },
     ready,
     token: () => cache.token,
-    setToken: async t => { cache.token = t; await Promise.all([DB.put('kv', t, 'token'), Vault.put('token', t)]); },
-    clearToken: async () => { cache.token = null; await Promise.all([DB.del('kv', 'token'), Vault.del('token')]); }
+    setToken: async t => { cache.token = t; LS.put('as-token', t); await Promise.all([DB.put('kv', t, 'token'), Vault.put('token', t)]); },
+    clearToken: async () => { cache.token = null; LS.del('as-token'); await Promise.all([DB.del('kv', 'token'), Vault.del('token')]); }
   };
 })();
 const Pow = (() => {
