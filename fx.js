@@ -7,8 +7,7 @@
   let layer, list = [], dirty = true, px = -999, py = -999, raf = 0, hot = null;
 
   function color() {
-    const v = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-    return v || '#3F6C9E';
+    return '#38BDF8';
   }
   function ensure() {
     if (layer) return layer;

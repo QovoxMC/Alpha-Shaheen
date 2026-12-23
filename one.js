@@ -548,10 +548,17 @@ const Guard = (() => {
     const saveProfile = p => {
       try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {}
     };
-    const isExtremeGap = d => {
+    const isZoomed = () => {
+      const vv = window.visualViewport;
+      return !!(vv && typeof vv.scale === 'number' && Math.abs(vv.scale - 1) > 0.05);
+    };
+    const isExtremeGap = (d, base) => {
       const wGap = d.ow - d.iw;
       const hGap = d.oh - d.ih;
-      return (d.ow >= 900 && wGap >= 320 && d.iw / d.ow < 0.72) || (d.oh >= 600 && hGap >= 320 && d.ih / d.oh < 0.62);
+      const bw = base ? Math.max(0, base.ow - base.iw) : 0;
+      const bh = base ? Math.max(0, base.oh - base.ih) : 0;
+      return (d.ow >= 900 && wGap >= Math.max(360, bw + 280) && d.iw / d.ow < 0.65)
+          || (d.oh >= 600 && hGap >= Math.max(340, bh + 260) && d.ih / d.oh < 0.58);
     };
     let profile = null;
     let streak = 0;
@@ -612,7 +619,7 @@ const Guard = (() => {
         profile = existing;
         return;
       }
-      if (!isExtremeGap(d)) {
+      if (!isExtremeGap(d, null)) {
         profile = buildProfile(d);
         saveProfile(profile);
       } else {
@@ -621,17 +628,23 @@ const Guard = (() => {
     }
 
     function anomaly(d) {
-      if (isMobile() || document.fullscreenElement) return false;
-      if (d.ow < 700 || d.oh < 450 || d.iw <= 0 || d.ih <= 0) return false;
-      if (profile && Math.abs(d.dpr - profile.base.dpr) > 0.08) return false;
+      if (isMobile() || document.fullscreenElement || isZoomed()) return false;
+      if (d.ow < 750 || d.oh < 480 || d.iw <= 0 || d.ih <= 0) return false;
+      if (profile && Math.abs(d.dpr - profile.base.dpr) > 0.05) {
+        profile = buildProfile(d);
+        saveProfile(profile);
+        return false;
+      }
+      if (!profile) return false;
+      if (isExtremeGap(d, profile.base)) return true;
       const wGap = d.ow - d.iw;
       const hGap = d.oh - d.ih;
-      if (isExtremeGap(d)) return true;
-      if (!profile) return false;
+      const bGapW = Math.max(0, profile.base.ow - profile.base.iw);
+      const bGapH = Math.max(0, profile.base.oh - profile.base.ih);
       const minW = Math.min(...profile.down.map(x => x.iw));
       const minH = Math.min(...profile.down.map(x => x.ih));
-      const sideDock = wGap >= 260 && d.iw < minW;
-      const bottomDock = hGap >= 280 && d.ih < minH;
+      const sideDock = wGap >= bGapW + 280 && d.iw < minW && d.iw / d.ow < 0.7;
+      const bottomDock = hGap >= bGapH + 280 && d.ih < minH && d.ih / d.oh < 0.62;
       return sideDock || bottomDock;
     }
 
@@ -660,11 +673,11 @@ const Guard = (() => {
       if (anomaly(d)) {
         if (immediate) { enforcePenalty(); return; }
         streak++;
-        if (streak >= 2) {
+        if (streak >= 3) {
           enforcePenalty();
         } else {
           clearTimeout(confirmTimer);
-          confirmTimer = setTimeout(() => check(false), 450);
+          confirmTimer = setTimeout(() => check(false), 500);
         }
       } else {
         streak = 0;
