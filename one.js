@@ -517,9 +517,179 @@ const Guard = (() => {
       go('err.html');
     });
   }
+  const ViewportGuard = (() => {
+    const KEY = 'ap_vp_baseline_v1';
+    const STEPS = [[50, 40], [120, 90], [200, 150]];
+    const isMobile = () => (navigator.maxTouchPoints > 0 && Math.min(screen.width || 0, screen.height || 0) <= 1024) || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const readDims = () => ({
+      iw: Math.round(window.innerWidth || 0),
+      ih: Math.round(window.innerHeight || 0),
+      ow: Math.round(window.outerWidth || 0),
+      oh: Math.round(window.outerHeight || 0),
+      sw: Math.round((window.screen && screen.width) || 0),
+      sh: Math.round((window.screen && screen.height) || 0),
+      dpr: Number((window.devicePixelRatio || 1).toFixed(2))
+    });
+    const buildProfile = d => ({
+      base: d,
+      up: STEPS.map(([dx, dy]) => ({ iw: d.iw + dx, ih: d.ih + dy })),
+      down: STEPS.map(([dx, dy]) => ({ iw: Math.max(100, d.iw - dx), ih: Math.max(100, d.ih - dy) })),
+      t: Date.now()
+    });
+    const loadProfile = () => {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        if (!p || !p.base || !Array.isArray(p.up) || !Array.isArray(p.down) || p.up.length !== 3 || p.down.length !== 3) return null;
+        return p;
+      } catch { return null; }
+    };
+    const saveProfile = p => {
+      try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {}
+    };
+    const isExtremeGap = d => {
+      const wGap = d.ow - d.iw;
+      const hGap = d.oh - d.ih;
+      return (d.ow >= 900 && wGap >= 320 && d.iw / d.ow < 0.72) || (d.oh >= 600 && hGap >= 320 && d.ih / d.oh < 0.62);
+    };
+    let profile = null;
+    let streak = 0;
+    let locked = false;
+    let timer = 0;
+    let overlay = null;
+    let confirmTimer = 0;
+
+    function ensureOverlay() {
+      if (overlay) return overlay;
+      overlay = document.createElement('div');
+      overlay.id = 'vp-shield';
+      overlay.className = 'vp-shield';
+      overlay.setAttribute('role', 'alertdialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'vp-shield-title');
+      overlay.hidden = true;
+      const card = document.createElement('div');
+      card.className = 'vp-shield-card';
+      const mark = document.createElement('div');
+      mark.className = 'vp-shield-mark';
+      const code = document.createElement('span');
+      code.className = 'vp-shield-code';
+      code.dir = 'ltr';
+      code.textContent = 'SECURED / VIEWPORT';
+      const h = document.createElement('h2');
+      h.id = 'vp-shield-title';
+      h.textContent = 'تم تأمين اتصالك';
+      const p = document.createElement('p');
+      p.textContent = 'رصدنا تغيّر كبير غير معتاد في أبعاد نافذة التصفح (مثل فتح أدوات المطور أو وضع المعاينة). علشان نحمي المنصة، تم تأمين اتصالك وتطبيق الإيقاف المؤقت.';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn primary';
+      btn.textContent = 'إعادة الفحص';
+      btn.addEventListener('click', () => { streak = 0; check(true); });
+      card.append(mark, code, h, p, btn);
+      overlay.append(card);
+      document.body.append(overlay);
+      return overlay;
+    }
+
+    function setLocked(on) {
+      if (locked === on) return;
+      locked = on;
+      const el = ensureOverlay();
+      el.hidden = !on;
+      document.documentElement.classList.toggle('vp-locked', on);
+      if (on) {
+        const btn = el.querySelector('button');
+        if (btn) btn.focus({ preventScroll: true });
+      }
+    }
+
+    function initBaseline(d) {
+      if (isMobile() || d.ow < 400 || d.oh < 300 || d.iw < 300 || d.ih < 200) return;
+      const existing = loadProfile();
+      if (existing && Math.abs(existing.base.sw - d.sw) <= 20 && Math.abs(existing.base.sh - d.sh) <= 20) {
+        profile = existing;
+        return;
+      }
+      if (!isExtremeGap(d)) {
+        profile = buildProfile(d);
+        saveProfile(profile);
+      } else {
+        profile = existing;
+      }
+    }
+
+    function anomaly(d) {
+      if (isMobile() || document.fullscreenElement) return false;
+      if (d.ow < 700 || d.oh < 450 || d.iw <= 0 || d.ih <= 0) return false;
+      if (profile && Math.abs(d.dpr - profile.base.dpr) > 0.08) return false;
+      const wGap = d.ow - d.iw;
+      const hGap = d.oh - d.ih;
+      if (isExtremeGap(d)) return true;
+      if (!profile) return false;
+      const minW = Math.min(...profile.down.map(x => x.iw));
+      const minH = Math.min(...profile.down.map(x => x.ih));
+      const sideDock = wGap >= 260 && d.iw < minW;
+      const bottomDock = hGap >= 280 && d.ih < minH;
+      return sideDock || bottomDock;
+    }
+
+    async function enforcePenalty() {
+      if (locked) return;
+      setLocked(true);
+      let until = Date.now() + 86400000;
+      let server = false;
+      try {
+        const r = await App.api('flag', { reason: 'devtools' });
+        if (r && r.until) {
+          const ms = new Date(r.until).getTime();
+          if (ms > Date.now()) until = ms;
+        }
+        server = !!(r && r.blocked);
+      } catch {}
+      block('devtools', until, null, server);
+    }
+
+    function check(immediate = false) {
+      if (off || secured || locked || document.visibilityState === 'hidden') return;
+      const d = readDims();
+      if (!profile || Math.abs(profile.base.sw - d.sw) > 20 || Math.abs(profile.base.sh - d.sh) > 20) {
+        initBaseline(d);
+      }
+      if (anomaly(d)) {
+        if (immediate) { enforcePenalty(); return; }
+        streak++;
+        if (streak >= 2) {
+          enforcePenalty();
+        } else {
+          clearTimeout(confirmTimer);
+          confirmTimer = setTimeout(() => check(false), 450);
+        }
+      } else {
+        streak = 0;
+        clearTimeout(confirmTimer);
+        if (!profile && !isExtremeGap(d)) initBaseline(d);
+      }
+    }
+
+    function start() {
+      if (off || secured || isMobile()) return;
+      initBaseline(readDims());
+      const onResize = () => { clearTimeout(timer); timer = setTimeout(() => check(false), 250); };
+      window.addEventListener('resize', onResize, { passive: true });
+      window.addEventListener('orientationchange', onResize, { passive: true });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') onResize(); });
+      setInterval(() => { if (document.visibilityState === 'visible') check(false); }, 1500);
+      setTimeout(() => check(false), 600);
+    }
+
+    return { start, check, getProfile: () => profile || loadProfile() };
+  })();
   App.ready.then(async () => {
     if (await active()) { go('secured.html', false); return; }
     if (off) return;
+    ViewportGuard.start();
     if (!navigator.onLine && !await connected()) { go('dis.html'); return; }
     Site.load().then(r => { if (r && r.settings && r.settings.maintenance) go('update.html'); });
     checkTime();
@@ -531,13 +701,13 @@ const Guard = (() => {
     navigator.serviceWorker.register(new URL('sw.js', BASE), { scope: BASE.pathname }).catch(() => {});
     if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
   }
-  return { go, block, report, active, checkTime, connected };
+  return { go, block, report, active, checkTime, connected, viewport: ViewportGuard };
 })();
 const Help = (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const draw = d => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'icon'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); d.split('|').forEach(x => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', x); s.append(p); }); return s; };
   const ICON = { help: 'M3 18v-6a9 9 0 0 1 18 0v6|M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z', close: 'M18 6 6 18|M6 6l12 12' };
-  const TEXT = 'السلام عليكم، محتاج مساعدة من دعم منصة ألفا شاهين.';
+  const TEXT = 'السلام عليكم، محتاج مساعدة من دعم منصة ألفا الفيزياء.';
   function mount(list) {
     if (!list.length || document.querySelector('.sc-help')) return;
     const wrap = document.createElement('div'); wrap.className = 'sc-help';
@@ -605,41 +775,54 @@ const Support = (() => {
 })();
 const Site = (() => {
   let cached = null;
-  async function fetchSite(fresh) {
-    if (!fresh) {
-      const c = await DB.get('kv', 'site');
-      const age = c ? Date.now() - c.at : -1;
-      if (c && c.data && age >= 0 && age < 60000) return c.data;
-    }
+  const listeners = new Set();
+  const emit = data => listeners.forEach(fn => { try { fn(data); } catch {} });
+  async function fetchRemote(fallback) {
     const r = await App.api('site');
-    if (!r.ok) return null;
+    if (!r.ok) return fallback || null;
     await DB.put('kv', { at: Date.now(), data: r }, 'site');
+    cached = Promise.resolve(r);
+    emit(r);
     return r;
   }
+  async function fetchSite(fresh) {
+    const c = await DB.get('kv', 'site').catch(() => null);
+    const saved = c && c.data ? c.data : null;
+    const age = c ? Date.now() - c.at : -1;
+    if (!fresh && saved && age >= 0 && age < 60000) {
+      // Refresh in background so changes from the panel appear immediately on next view / reload
+      fetchRemote(saved).catch(() => {});
+      return saved;
+    }
+    return fetchRemote(saved);
+  }
   const load = fresh => (fresh ? fetchSite(true) : cached || (cached = fetchSite(false)));
-  return { load };
+  const subscribe = fn => { if (typeof fn === 'function') listeners.add(fn); return () => listeners.delete(fn); };
+  return { load, subscribe };
 })();
 (() => {
   const grid = document.querySelector('#grades .grades');
   const note = document.querySelector('#site-announcement');
   if (!grid && !note) return;
-  Site.load().then(r => {
+  const iconTpl = grid ? grid.querySelector('.more svg')?.cloneNode(true) : null;
+  function renderSite(r) {
     if (!r) return;
     const s = r.settings || {};
     const text = s.maintenance ? (s.maintenance_message || App.message('maintenance')) : s.announcement;
-    if (note && text) { note.textContent = text; note.hidden = false; }
+    if (note) { note.textContent = text || ''; note.hidden = !text; }
     if (!grid || !Array.isArray(r.stages) || !r.stages.length) return;
-    const icon = grid.querySelector('.more svg');
     grid.replaceChildren(...r.stages.map(st => {
       const a = document.createElement('a'); a.className = 'grade'; a.href = App.token() ? 'main/main.html#courses' : s.registration_open === false ? 'login/login.html' : 'login/login.html#register';
       const h = document.createElement('h3'); h.textContent = st.name;
       const p = document.createElement('p'); p.textContent = st.description || '';
       const more = document.createElement('span'); more.className = 'more'; more.textContent = s.registration_open === false ? 'تسجيل الدخول' : 'ابدأ';
-      if (icon) more.append(icon.cloneNode(true));
+      if (iconTpl) more.append(iconTpl.cloneNode(true));
       a.append(h, p, more);
       return a;
     }));
-  });
+  }
+  Site.subscribe(renderSite);
+  Site.load().then(renderSite);
 })();
 (() => {
   const menu = document.querySelector('[data-menu]');

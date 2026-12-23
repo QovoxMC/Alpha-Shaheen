@@ -16,7 +16,7 @@ const tabs = document.querySelectorAll('[data-tab]');
 const panels = { login: $('#login-panel'), register: $('#register-panel'), forgot: $('#forgot-panel'), reject: $('#reject-panel'), device: $('#device-panel'), fix: $('#fix-panel') };
 const HEADINGS = {
   login: ['01 / ACCOUNT', 'أهلًا برجوعك', 'خطوتك الجاية تبدأ من هنا.'],
-  register: ['01 / ACCOUNT', 'بداية جديدة مع الأستاذ مصطفي شاهين', 'خلّينا نتعرف عليك.'],
+  register: ['01 / ACCOUNT', 'بداية جديدة مع المهندس مصطفى شاهين', 'خلّينا نتعرف عليك.'],
   forgot: ['02 / RECOVERY', 'استعادة كلمة المرور', 'هنتأكد إن الحساب ده بتاعك الأول.'],
   reject: ['03 / REVIEW', 'مراجعة حسابك', 'محتاجين نصحح كام حاجة.'],
   fix: ['03 / REVIEW', 'تصحيح البيانات', 'عدّل اللي كان غلط وابعته للمراجعة.'],
@@ -290,8 +290,8 @@ async function showDevices(me) {
   list.replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'جاري تحميل أرقام الدعم…' }));
   const r = await Site.load();
   const phones = r && r.settings && Array.isArray(r.settings.support_phones) ? r.settings.support_phones.filter(Rules.phone) : [];
-  if (!phones.length) { list.replaceChildren(Object.assign(document.createElement('p'), { className: 'alert', textContent: r ? 'أرقام الدعم لسه متضافتش. تواصل مع المستر أو السنتر مباشرة.' : App.message('network') })); return; }
-  const text = ['السلام عليكم، حسابي على منصة ألفا شاهين مفتوح على جهازين ومحتاج إعادة ضبط الأجهزة.', 'رقمي المسجل: ' + (Rules.phone(me) ? me : '……')].join('\n');
+  if (!phones.length) { list.replaceChildren(Object.assign(document.createElement('p'), { className: 'alert', textContent: r ? 'أرقام الدعم لسه متضافتش. تواصل مع المهندس أو السنتر مباشرة.' : App.message('network') })); return; }
+  const text = ['السلام عليكم، حسابي على منصة ألفا الفيزياء مفتوح على جهازين ومحتاج إعادة ضبط الأجهزة.', 'رقمي المسجل: ' + (Rules.phone(me) ? me : '……')].join('\n');
   list.replaceChildren(...phones.map((p, i) => Support.button(p, text, !i)));
 }
 async function showSupport(reason) {
@@ -301,9 +301,9 @@ async function showSupport(reason) {
   list.replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'جاري تحميل أرقام الدعم…' }));
   const r = await Site.load();
   const phones = r && r.settings && Array.isArray(r.settings.support_phones) ? r.settings.support_phones.filter(Rules.phone) : [];
-  if (!phones.length) { list.replaceChildren(Object.assign(document.createElement('p'), { className: 'alert', textContent: r ? 'أرقام الدعم لسه متضافتش. تواصل مع المستر أو السنتر مباشرة.' : App.message('network') })); return; }
+  if (!phones.length) { list.replaceChildren(Object.assign(document.createElement('p'), { className: 'alert', textContent: r ? 'أرقام الدعم لسه متضافتش. تواصل مع المهندس أو السنتر مباشرة.' : App.message('network') })); return; }
   const me = $('#forgot-phone').value, parent = $('#forgot-parent').value;
-  const text = ['السلام عليكم، محتاج مساعدة في استعادة حسابي على منصة ألفا شاهين.', 'رقمي المسجل: ' + (Rules.phone(me) ? me : '……'), 'رقم ولي الأمر المسجل: ' + (Rules.phone(parent) ? parent : '……'), 'وهبعت نفس الصورة الشخصية اللي سجلت بيها للتحقق من الهوية.'].join('\n');
+  const text = ['السلام عليكم، محتاج مساعدة في استعادة حسابي على منصة ألفا الفيزياء.', 'رقمي المسجل: ' + (Rules.phone(me) ? me : '……'), 'رقم ولي الأمر المسجل: ' + (Rules.phone(parent) ? parent : '……'), 'وهبعت نفس الصورة الشخصية اللي سجلت بيها للتحقق من الهوية.'].join('\n');
   list.replaceChildren(...phones.map((p, i) => Support.button(p, text, !i)));
 }
 document.querySelectorAll('[data-support]').forEach(b => b.addEventListener('click', () => showSupport('')));

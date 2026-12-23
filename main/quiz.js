@@ -4,7 +4,7 @@ const Quiz = (() => {
   const icon = name => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'icon'); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS(NS, 'use'); u.setAttribute('href', '#' + name); s.append(u); return s; };
   const button = (cls, text, name) => { const b = el('button', cls); b.type = 'button'; if (name) b.append(icon(name)); if (text) b.append(document.createTextNode(text)); return b; };
   const LABELS = { abc: ['a', 'b', 'c', 'd', 'e', 'f'], ABC: ['A', 'B', 'C', 'D', 'E', 'F'], num: ['1', '2', '3', '4', '5', '6'], ar: ['أ', 'ب', 'ج', 'د', 'هـ', 'و'] };
-  const KIND = { homework: 'واجب', exam: 'امتحان' };
+  const KIND = { homework: 'واجب', submit: 'تسليم الواجب', exam: 'امتحان' };
   const STATUS = { done: 'اتسلم', left: 'خرجت من الامتحان قبل ما تسلّم، فاتحسبت إجاباتك لحد ما خرجت', time: 'الوقت خلص واتسلمت إجاباتك لوحدها' };
   const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0'); };
   const when = v => new Date(v).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
@@ -61,14 +61,14 @@ const Quiz = (() => {
     function meta(q) {
       const row = el('div', 'q-meta');
       const chip = (name, text) => { const c = el('span', 'q-chip'); c.append(icon(name), text); return c; };
-      row.append(chip('list', q.count + ' سؤال'), chip('clock', q.minutes ? q.minutes + ' دقيقة' : 'من غير وقت'), chip(q.type === 'pdf' ? 'file' : 'note', q.type === 'pdf' ? 'ورقة أسئلة PDF' : 'أسئلة اختيار من متعدد'));
+      row.append(chip('list', q.type === 'sheet' ? ('الأسئلة ' + (q.startQ || 1) + '–' + (q.endQ || q.count) + ' (' + q.count + ' سؤال)') : (q.count + ' سؤال')), chip('clock', q.minutes ? q.minutes + ' دقيقة' : 'من غير وقت'), chip(q.type === 'pdf' ? 'file' : q.type === 'sheet' ? 'check' : 'note', q.type === 'pdf' ? 'ورقة أسئلة PDF' : q.type === 'sheet' ? 'بابل شيت (اختيارات فقط)' : 'أسئلة اختيار من متعدد'));
       if (q.endsAt) row.append(chip('lock', 'يتقفل ' + when(q.endsAt)));
       return row;
     }
     function intro(r) {
       const q = r.quiz, at = r.attempt;
       const card = el('section', 'q-card q-intro');
-      const badge = el('span', 'badge', KIND[q.kind]); badge.dataset.tone = q.kind === 'exam' ? 'bad' : 'ok';
+      const badge = el('span', 'badge', KIND[q.kind] || 'واجب'); badge.dataset.tone = q.kind === 'exam' ? 'bad' : q.kind === 'submit' ? 'info' : 'ok';
       card.append(badge, el('h3', '', opt.title || q.title), meta(q));
       const rules = el('ul', 'q-rules');
       const rule = t => rules.append(el('li', '', t));
@@ -77,6 +77,10 @@ const Quiz = (() => {
         rule('متقفلش الصفحة ومتخرجش منها. لو خرجت من صفحة الامتحان أو قفلتها أو عملت تحديث، الامتحان بيتقفل على الإجابات اللي جاوبتها.');
         rule('لو فتحت تطبيق أو تبويب تاني هيوصلك تنبيه مرة واحدة، والمرة التانية الامتحان بيتسلّم لوحده.');
         rule('لما الوقت يخلص إجاباتك بتتسلم لوحدها.');
+      } else if (q.kind === 'submit') {
+        rule('ده نموذج بابل شيت لتسليم إجابات الواجب اللي في الكتاب (الأسئلة من ' + (q.startQ || 1) + ' إلى ' + (q.endQ || q.count) + ').');
+        rule('اختار الإجابة الصحيحة لكل سؤال في الجدول ودوس «تسليم الواجب» لما تخلص.');
+        rule(q.minutes ? 'الوقت بيبدأ أول ما تبدأ، ولما يخلص إجاباتك بتتسلم لوحدها.' : 'تقدر تحفظ وتكمل في أي وقت قبل التسليم النهائي.');
       } else {
         rule(q.minutes ? 'الوقت بيبدأ أول ما تبدأ، ولما يخلص إجاباتك بتتسلم لوحدها.' : 'مفيش وقت. تقدر تقفل وترجع تكمل من مكان ما وقفت.');
         rule('إجاباتك بتتحفظ أول بأول.');
@@ -90,7 +94,7 @@ const Quiz = (() => {
       if (soon) { box2.textContent = 'هيتفتح ' + when(q.startsAt) + '.'; box2.dataset.type = 'info'; box2.hidden = false; }
       else if (over && !at) { box2.textContent = 'الوقت المسموح خلص، ومحدش يقدر يبدأ دلوقتي.'; box2.dataset.type = 'error'; box2.hidden = false; }
       else {
-        const go = button('btn primary', at ? 'كمّل' : q.kind === 'exam' ? 'ابدأ الامتحان' : 'ابدأ الواجب', at ? 'play' : q.kind === 'exam' ? 'timer' : 'play');
+        const go = button('btn primary', at ? 'كمّل' : q.kind === 'exam' ? 'ابدأ الامتحان' : q.kind === 'submit' ? 'افتح نموذج التسليم' : 'ابدأ الواجب', at ? 'play' : q.kind === 'exam' ? 'timer' : q.kind === 'submit' ? 'list' : 'play');
         let armed = 0;
         go.addEventListener('click', async () => {
           if (q.kind === 'exam' && !armed) { armed = setTimeout(() => { armed = 0; go.lastChild.textContent = 'ابدأ الامتحان'; }, 6000); go.lastChild.textContent = 'متأكد؟ دوس تاني والوقت هيبدأ'; return; }
@@ -130,7 +134,7 @@ const Quiz = (() => {
       if (exam) { document.body.classList.add('exam-mode'); wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', q.title); }
       const head = el('header', 'q-head');
       const titleBox = el('div', 'q-title'); titleBox.append(el('span', 'badge', KIND[q.kind]), el('strong', '', opt.title || q.title));
-      titleBox.firstChild.dataset.tone = exam ? 'bad' : 'ok';
+      titleBox.firstChild.dataset.tone = exam ? 'bad' : q.kind === 'submit' ? 'info' : 'ok';
       const time = el('div', 'q-timer'); time.setAttribute('role', 'timer'); time.setAttribute('aria-live', 'off'); time.dir = 'ltr';
       const progress = el('span', 'q-progress');
       head.append(titleBox, progress, time);
@@ -142,8 +146,50 @@ const Quiz = (() => {
       next.append(icon('arrow-l'));
       const nav = el('div', 'q-nav'); nav.append(prev, next, finish);
       const confirmBox = el('div', 'q-confirm'); confirmBox.hidden = true;
-      wrap.append(head, warn, stage, choices, nav, confirmBox, palette);
-      root.replaceChildren(wrap);
+      const isSheet = paper.type === 'sheet';
+      if (isSheet) {
+        stage.hidden = true; choices.hidden = true; palette.hidden = true; prev.hidden = true; next.hidden = true;
+        finish.classList.add('primary'); finish.classList.remove('outline');
+        finish.lastChild.textContent = 'تسليم الواجب';
+        const sheetWrap = el('div', 'q-sheet');
+        wrap.append(head, warn, sheetWrap, nav, confirmBox);
+        root.replaceChildren(wrap);
+        const startQ = paper.startQ || 1;
+        const nChoices = paper.choices || 4;
+        const renderSheet = () => {
+          const answered = answers.filter(n => n >= 0).length;
+          progress.textContent = 'جاوبت ' + answered + ' من ' + count;
+          sheetWrap.replaceChildren(...Array.from({ length: count }, (_, i) => {
+            const qNum = startQ + i;
+            const row = el('div', 'q-sheet-row' + (answers[i] >= 0 ? ' done' : ''));
+            const num = el('b', 'q-sheet-num', String(qNum)); num.dir = 'ltr';
+            const bubbles = el('div', 'q-sheet-bubbles');
+            bubbles.setAttribute('role', 'radiogroup');
+            bubbles.setAttribute('aria-label', 'سؤال ' + qNum);
+            for (let j = 0; j < nChoices; j++) {
+              const btn = el('button', 'q-bubble' + (answers[i] === j ? ' on' : ''), labels[j] || String(j + 1));
+              btn.type = 'button';
+              btn.setAttribute('role', 'radio');
+              btn.setAttribute('aria-checked', String(answers[i] === j));
+              btn.addEventListener('click', () => {
+                answers[i] = answers[i] === j ? -1 : j;
+                dirty = true;
+                persist();
+                renderSheet();
+              });
+              bubbles.append(btn);
+            }
+            row.append(num, bubbles);
+            return row;
+          }));
+        };
+        const oldDraw = () => renderSheet();
+        // override draw reference below
+        wrap._sheetRender = oldDraw;
+      } else {
+        wrap.append(head, warn, stage, choices, nav, confirmBox, palette);
+        root.replaceChildren(wrap);
+      }
       if (exam) wrap.focus && wrap.focus();
       const mark = [s.mark && s.mark.name, s.mark && s.mark.phone].filter(Boolean).join(' · ');
       const remaining = () => (at.deadline ? at.deadline - (Date.now() + skew) : Infinity);
@@ -188,6 +234,7 @@ const Quiz = (() => {
       }
       let pageKey = '';
       function draw() {
+        if (wrap._sheetRender) { wrap._sheetRender(); return; }
         const o = order[idx];
         const answered = answers.filter(n => n >= 0).length;
         progress.textContent = 'سؤال ' + (idx + 1) + ' من ' + count + ' · جاوبت ' + answered;
@@ -241,7 +288,7 @@ const Quiz = (() => {
         yes.focus();
       });
       const keys = e => {
-        if (!live || e.target.closest('input,textarea')) return;
+        if (!live || isSheet || e.target.closest('input,textarea')) return;
         const n = (paper.type === 'pdf' ? paper.choices : paper.questions[order[idx]].choices.length);
         const k = e.key.toLowerCase();
         const pos = labels.findIndex(x => x.toLowerCase() === k);
@@ -315,7 +362,9 @@ const Quiz = (() => {
       const text = el('div');
       text.append(badge, el('h3', '', opt.title || q.title), el('p', 'muted', STATUS[at.status] || ''));
       if (at.submittedAt) text.append(el('small', 'muted', 'اتسلم ' + when(at.submittedAt)));
-      top.append(ring(at.score || 0, at.total), text);
+      if (q.showScore === false) text.append(el('small', 'muted', 'الدرجة مخفية حسب إعدادات المدرس.'));
+      if (q.showScore !== false && typeof at.score === 'number') top.append(ring(at.score, at.total)); else { const okBox = el('div', 'q-submitted-icon'); okBox.append(icon('check')); top.append(okBox); }
+      top.append(text);
       card.append(top);
       if (rv) {
         const right = rv.key.filter((k, i) => rv.answers[i] === k).length, blank = rv.answers.filter(n => n < 0).length;
@@ -338,11 +387,21 @@ const Quiz = (() => {
       const items = rv.key.map((k, i) => {
         const yours = rv.answers[i];
         const li = el('li', 'q-review-item ' + (yours === k ? 'right' : yours < 0 ? 'blank' : 'wrong'));
+        const qLabelNum = rv.startQ ? (rv.startQ + i) : (i + 1);
         const head = el('div', 'q-review-head');
-        head.append(el('b', '', 'سؤال ' + (i + 1)), el('span', 'badge', yours === k ? 'صح' : yours < 0 ? 'من غير إجابة' : 'غلط'));
+        head.append(el('b', '', 'سؤال ' + qLabelNum), el('span', 'badge', yours === k ? 'صح' : yours < 0 ? 'من غير إجابة' : 'غلط'));
         head.lastChild.dataset.tone = yours === k ? 'ok' : yours < 0 ? '' : 'bad';
         li.append(head);
-        if (rv.questions) {
+        if (r.quiz.type === 'sheet') {
+          const nCh = rv.choices || r.quiz.choices || 4;
+          const bRow = el('div', 'q-sheet-bubbles review');
+          for (let j = 0; j < nCh; j++) {
+            const b = el('span', 'q-bubble' + (j === k ? ' right' : '') + (j === yours && j !== k ? ' wrong' : ''), labels[j] || String(j + 1));
+            bRow.append(b);
+          }
+          const info = el('p', 'muted', 'الإجابة الصح: ' + (labels[k] || (k + 1)) + (yours >= 0 ? (' · إجابتك: ' + (labels[yours] || (yours + 1))) : ' · لم يتم الاختيار'));
+          li.append(bRow, info);
+        } else if (rv.questions) {
           const qq = rv.questions[i];
           const t = el('p', 'q-text', qq.text); t.dir = 'auto'; li.append(t);
           const ol = el('div', 'q-choices review');
@@ -358,7 +417,7 @@ const Quiz = (() => {
         return li;
       });
       list.replaceChildren(...items);
-      if (rv.questions || !r.paper || !r.paper.url) return;
+      if (rv.questions || r.quiz.type === 'sheet' || !r.paper || !r.paper.url) return;
       try {
         doc = await pdfDoc(r.paper.url);
         const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const c = e.target.querySelector('canvas'); renderPage(doc, Number(e.target.dataset.page), c, Math.min(list.clientWidth || 600, 640), mark).catch(() => {}); }), { rootMargin: '400px 0px' });

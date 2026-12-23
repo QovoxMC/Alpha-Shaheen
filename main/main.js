@@ -15,8 +15,8 @@ const svg = name => { const s = document.createElementNS('http://www.w3.org/2000
 let user = null, owner = '', courses = [], coursesState = 'idle', notes = [], done = new Set(), editing = null, filter = 'all', scrollTo = '', balance = 0, walletState = 'idle', viewKey = '', results = [], lastBoot = 0, booting = null;
 const Player = window.Player || null;
 const Quiz = window.Quiz || null;
-const QUIZ_KINDS = ['homework', 'exam'];
-const kindIcon = k => ({ video: 'video', pdf: 'file', homework: 'clipboard', exam: 'timer' }[k] || 'file');
+const QUIZ_KINDS = ['homework', 'exam', 'submit'];
+const kindIcon = k => ({ video: 'video', pdf: 'file', homework: 'clipboard', submit: 'list', exam: 'timer' }[k] || 'file');
 const sk = (cls, extra) => { const n = el('div', 'sk ' + cls); if (extra) n.style.cssText = extra; return n; };
 const skCard = () => { const c = el('div', 'sk-card'); c.append(sk('sk-cover'), sk('sk-line w80'), sk('sk-line w60'), sk('sk-line w40')); return c; };
 const hideSkeleton = () => { const s = document.querySelector('#page-skeleton'); if (s) s.hidden = true; };
@@ -48,10 +48,10 @@ function route() {
   const link = [...links].find(l => l.hash === section && l.pathname === location.pathname) || links[0];
   links.forEach(l => { const on = l === link; l.classList.toggle('active', on); if (on) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current'); });
   title.textContent = link.dataset.title;
-  for (const [panel, hash] of [['#profile-panel', '#profile'], ['#home-panel', '#main'], ['#courses-panel', '#courses'], ['#notes-panel', '#notes'], ['#community-panel', '#community'], ['#wallet-panel', '#wallet'], ['#results-panel', '#results']]) { const p = $(panel); if (p) p.hidden = !user || !(hash === '#courses' ? ['#courses', '#mycourses'].includes(link.hash) : link.hash === hash) || (hash === '#courses' && id === 'lecture'); }
+  for (const [panel, hash] of [['#profile-panel', '#profile'], ['#home-panel', '#main'], ['#courses-panel', '#courses'], ['#notes-panel', '#notes'], ['#community-panel', '#community'], ['#wallet-panel', '#wallet'], ['#results-panel', '#results'], ['#lab-panel', '#lab']]) { const p = $(panel); if (p) p.hidden = !user || !(hash === '#courses' ? ['#courses', '#mycourses'].includes(link.hash) : link.hash === hash) || (hash === '#courses' && id === 'lecture'); }
   if ($('#lecture-panel')) $('#lecture-panel').hidden = !user || id !== 'lecture';
   setSidebar(false);
-  if (mainPage && user) { renderView(); if (link.hash === '#community' && window.Community) window.Community.open({ el: $('#community-panel'), token, api: App.api, message: App.message, expired, DB, user }); }
+  if (mainPage && user) { renderView(); if (link.hash === '#community' && window.Community) window.Community.open({ el: $('#community-panel'), token, api: App.api, message: App.message, expired, DB, user }); if (link.hash === '#lab' && window.Lab) window.Lab.open($('#lab-panel')); }
   if (scrollTo && link.hash === '#courses') { const target = document.getElementById(scrollTo); scrollTo = ''; if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' })); }
 }
 window.addEventListener('hashchange', route);
@@ -188,7 +188,7 @@ function renderHome() {
     const card = el('div', 'next-lesson');
     card.append(el('span', 'profile-eyebrow', target.c.title + ' · ' + target.l.title), el('strong', '', target.it.title), bar(s.total ? Math.round(s.finished * 100 / s.total) : 0), el('small', 'muted', `${s.finished} من ${s.total} في المحاضرة`));
     const actions = el('div', 'next-actions');
-    const open = el('a', 'btn primary small'); open.href = lectureHref(target.c, target.l, target.it); open.append(svg(target.it.kind === 'video' ? 'play' : kindIcon(target.it.kind)), { video: 'كمّل الفيديو', pdf: 'افتح الملف', homework: 'حل الواجب', exam: 'ادخل الامتحان' }[target.it.kind] || 'افتح');
+    const open = el('a', 'btn primary small'); open.href = lectureHref(target.c, target.l, target.it); open.append(svg(target.it.kind === 'video' ? 'play' : kindIcon(target.it.kind)), { video: 'كمّل الفيديو', pdf: 'افتح الملف', homework: 'حل الواجب', submit: 'سلّم الواجب', exam: 'ادخل الامتحان' }[target.it.kind] || 'افتح');
     const all = el('a', 'btn outline small', 'افتح الدورة'); all.href = '#course/' + encodeURIComponent(target.c.id);
     actions.append(open, all);
     card.append(actions);
@@ -241,7 +241,7 @@ function renderCourses() {
   const box = $('#courses-list');
   if (!courses.length) {
     if (coursesState === 'loading') { const g = el('div', 'sk-grid'); g.append(skCard(), skCard(), skCard()); box.replaceChildren(g); return; }
-    const empty = el('div', 'courses-empty'); empty.append(svg('book'), el('h3', '', 'لسه مفيش دورات'), el('p', '', 'أول ما الأستاذ مصطفي شاهين ينشر دورات ليك، هتظهر هنا.'));
+    const empty = el('div', 'courses-empty'); empty.append(svg('book'), el('h3', '', 'لسه مفيش دورات'), el('p', '', 'أول ما المهندس مصطفى شاهين ينشر دورات ليك، هتظهر هنا.'));
     box.replaceChildren(empty);
     return;
   }
@@ -765,11 +765,11 @@ function renderResults() {
     const ic = el('span', 'result-icon'); ic.dataset.kind = x.kind; ic.append(svg(kindIcon(x.kind)));
     const body = el('div', 'result-body');
     const st = RESULT_STATUS[x.status] || [x.status, ''];
-    const tag = badge(x.kind === 'exam' ? 'امتحان' : 'واجب', x.kind === 'exam' ? 'bad' : 'ok');
+    const tag = badge(x.kind === 'exam' ? 'امتحان' : x.kind === 'submit' ? 'تسليم الواجب' : 'واجب', x.kind === 'exam' ? 'bad' : x.kind === 'submit' ? 'info' : 'ok');
     body.append(el('strong', '', x.title), el('small', 'muted', fmtTime(x.submittedAt || x.startedAt) + ' · ' + st[0]));
     const p = x.total && typeof x.score === 'number' ? Math.round(x.score * 100 / x.total) : 0;
     const side = el('div', 'result-score');
-    const sc = el('b', '', typeof x.score === 'number' ? x.score + ' / ' + x.total : '—'); sc.dir = 'ltr';
+    const sc = el('b', '', x.showScore === false ? 'مخفية' : (typeof x.score === 'number' ? x.score + ' / ' + x.total : '—')); sc.dir = x.showScore === false ? 'rtl' : 'ltr';
     side.append(sc, bar(p));
     li.append(ic, body, tag, side);
     return li;

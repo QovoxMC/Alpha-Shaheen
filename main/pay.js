@@ -1,7 +1,7 @@
 window.Pay = (() => {
   const $ = s => document.querySelector(s);
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
-  const TEXT = 'السلام عليكم، عايز أشحن المحفظة وأحصل على كود على منصة ألفا شاهين.';
+  const TEXT = 'السلام عليكم، عايز أشحن المحفظة وأحصل على كود على منصة ألفا الفيزياء.';
 
   async function render() {
     const box = $('#pay-box');

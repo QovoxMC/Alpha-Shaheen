@@ -11,17 +11,22 @@
   Site.load().then(r => {
     const s = (r && r.settings) || null;
     if (page === 'about') {
-      if (s && s.about) { const box = $('#about-text'); box.replaceChildren(...s.about.split(/\n{2,}|\n/).filter(Boolean).map(t => { const p = document.createElement('p'); p.textContent = t; return p; })); }
-      if (r && Array.isArray(r.stages) && r.stages.length) $('#about-stages').replaceChildren(...r.stages.map(x => { const li = document.createElement('li'); li.textContent = x.name; return li; }));
+      const renderAbout = data => {
+        const st = (data && data.settings) || null;
+        if (st && st.about) { const box = $('#about-text'); box.replaceChildren(...st.about.split(/\n{2,}|\n/).filter(Boolean).map(t => { const p = document.createElement('p'); p.textContent = t; return p; })); }
+        if (data && Array.isArray(data.stages) && data.stages.length) $('#about-stages').replaceChildren(...data.stages.map(x => { const li = document.createElement('li'); li.textContent = x.name; return li; }));
+      };
+      Site.subscribe(renderAbout);
+      renderAbout(r);
       return;
     }
     if (page !== 'contact') return;
     const status = $('#contact-status');
     if (!s) { status.textContent = App.message('network'); status.dataset.type = 'error'; return; }
     const groups = {
-      support: [s.support_phones || [], 'السلام عليكم، محتاج مساعدة في حسابي على منصة ألفا شاهين.'],
+      support: [s.support_phones || [], 'السلام عليكم، محتاج مساعدة في حسابي على منصة ألفا الفيزياء.'],
       subject: [s.subject_phones || [], 'السلام عليكم، عندي سؤال في المنهج.'],
-      teacher: [s.teacher_phone ? [s.teacher_phone] : [], 'السلام عليكم يا مستر.']
+      teacher: [s.teacher_phone ? [s.teacher_phone] : [], 'السلام عليكم يا مهندس مصطفى.']
     };
     let shown = 0;
     Object.entries(groups).forEach(([k, [list, text]]) => {

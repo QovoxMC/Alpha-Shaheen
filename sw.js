@@ -20,7 +20,7 @@ async function statusPage(page, status) {
   if (!hit) {
     try { const r = await fetch(href, { cache: 'no-cache' }); if (r.ok) hit = r; } catch {}
   }
-  if (!hit) return new Response('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>منصة ألفا شاهين</title><h1>' + (page === 'dis' ? 'انقطع الاتصال بالإنترنت' : 'الصفحة دي مش موجودة') + '</h1></html>', { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  if (!hit) return new Response('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>منصة ألفا الفيزياء</title><h1>' + (page === 'dis' ? 'انقطع الاتصال بالإنترنت' : 'الصفحة دي مش موجودة') + '</h1></html>', { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   const html = (await hit.text()).replace(/\b(href|src)="([^"#]+)"/g, (all, key, value) => /^(https?:|data:|blob:)/.test(value) ? all : key + '="' + new URL(value, href).href + '"');
   return new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
