@@ -1,5 +1,5 @@
 :root{--navy:#111827;--cyan:#5B7A9F;--violet:#8C99AB;--neon:#E7E2D8;--mist:#F5F2EB;--slate:#121824;--white:#FFFFFF;--success-c:#4E8C75;--error-c:#C95B5B;--gradient:linear-gradient(120deg,#E2CFA8 0%,#C6A468 55%,#9B7B42 100%);--heading:'Alexandria','IBM Plex Sans Arabic','Segoe UI',Tahoma,'Geeza Pro',sans-serif;--body:'IBM Plex Sans Arabic','Alexandria','Segoe UI',Tahoma,'Geeza Pro',system-ui,sans-serif;--latin:'Inter','IBM Plex Sans Arabic','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;--r-btn:12px;--r-card:16px;--r-box:24px}
-[data-theme=light]{--bg:#F7F5F0;--surface:#FFFFFF;--surface-2:#EFECE5;--text:#141A24;--muted:#596270;--border:#DED9CE;--accent:#8C6B32;--on-accent:#FFFFFF;--danger:#A63D3D;--success:#2F6F58;--sage:#2F6F58;--gold:#8C6B32;--shadow:0 14px 36px rgba(20,26,36,.07)}
+[data-theme=light]{--bg:#EAE1D0;--surface:#F6F0E4;--surface-2:#E1D6C2;--text:#181B22;--muted:#5A554A;--border:#D2C5AE;--accent:#8C6B32;--on-accent:#FFFFFF;--danger:#A63D3D;--success:#2F6F58;--sage:#2F6F58;--gold:#8C6B32;--shadow:0 14px 36px rgba(45,35,20,.09)}
 [data-theme=dark]{--bg:#0B0F17;--surface:#121824;--surface-2:#192233;--text:#F3F1EC;--muted:#9BA5B4;--border:rgba(198,164,104,.16);--accent:#C6A468;--on-accent:#0B0F17;--danger:#C95B5B;--success:#4E8C75;--sage:#4E8C75;--gold:#C6A468;--shadow:0 18px 46px rgba(0,0,0,.45)}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}body{margin:0;min-height:100dvh;background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.75;transition:background .2s,color .2s}button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}a{color:inherit;text-decoration:none}h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--heading);font-weight:600;line-height:1.35}img{display:block;max-width:100%;height:auto}[hidden]{display:none!important}[lang=en],.latin{font-family:var(--latin)}
 :focus-visible{outline:3px solid var(--cyan);outline-offset:3px;border-radius:6px}.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}.icon.brand{fill:currentColor;stroke:none}.symbols{position:absolute;width:0;height:0}.visually-hidden{position:absolute;right:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}
@@ -125,7 +125,7 @@ body:has(.sc-help) .foot-bottom,body:has(.sc-help) .app-foot,body:has(.sc-help) 
 @media(prefers-reduced-motion:reduce){.sk,.sk-text,.loading-line::before,.course-cover,.about-photo,.stage-box>.loading-line{animation:none!important}}
 :root{--violet:#8C99AB;--emerald:#4E8C75;--amber:#C6A468;--rose:#C95B5B;--cyan:#5B7A9F;--orange:#B89455;--orange-hover:#C6A468;--gradient:linear-gradient(120deg,#E2CFA8 0%,#C6A468 55%,#9B7B42 100%)}
 [data-theme=dark]{--bg:#0B0F17;--surface:#121824;--surface-2:#192233;--text:#F3F1EC;--muted:#9BA5B4;--border:rgba(198,164,104,.16);--accent:#C6A468;--on-accent:#0B0F17;--danger:#C95B5B;--success:#4E8C75;--sage:#4E8C75;--gold:#C6A468;--shadow:0 18px 46px rgba(0,0,0,.45)}
-[data-theme=light]{--bg:#F7F5F0;--surface:#FFFFFF;--surface-2:#EFECE5;--text:#141A24;--muted:#596270;--border:#DED9CE;--accent:#8C6B32;--on-accent:#FFFFFF;--danger:#A63D3D;--success:#2F6F58;--sage:#2F6F58;--gold:#8C6B32;--shadow:0 14px 36px rgba(20,26,36,.07)}
+[data-theme=light]{--bg:#EAE1D0;--surface:#F6F0E4;--surface-2:#E1D6C2;--text:#181B22;--muted:#5A554A;--border:#D2C5AE;--accent:#8C6B32;--on-accent:#FFFFFF;--danger:#A63D3D;--success:#2F6F58;--sage:#2F6F58;--gold:#8C6B32;--shadow:0 14px 36px rgba(45,35,20,.09)}
 [data-theme=dark] body{background:radial-gradient(ellipse 70% 44% at 80% -10%,rgba(198,164,104,.065),transparent 62%),var(--bg)}
 [data-theme=light] body{background:radial-gradient(ellipse 70% 44% at 80% -10%,rgba(140,107,50,.05),transparent 62%),var(--bg)}
 .btn.primary{background:linear-gradient(180deg,#D1B27A 0%,#B49052 100%);color:#0B0F17;border:1px solid rgba(226,207,168,.35);box-shadow:0 8px 20px -10px rgba(0,0,0,.45)}
@@ -158,3 +158,130 @@ html.vp-locked,html.vp-locked body{overflow:hidden!important}
 .vp-shield-card p{margin:0 0 20px;font-size:.92rem;line-height:1.8;color:var(--muted)}
 .vp-shield-card .btn{min-width:160px}
 .stages-loading{grid-column:1/-1;text-align:center;padding:18px}
+
+/* ==================== Snow Mode (Frontend Only) ==================== */
+.snow-canvas{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:9990;
+  display:block;
+}
+.snow-caps-layer{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:9991;
+  overflow:hidden;
+}
+.snow-cap{
+  position:fixed;
+  top:0;
+  left:0;
+  overflow:visible;
+  pointer-events:none;
+  transform-origin:50% 100%;
+  will-change:transform,opacity;
+  transition:opacity .32s ease;
+  filter:drop-shadow(0 -1px 2px rgba(255,255,255,.12)) drop-shadow(0 1px 1.5px rgba(0,0,0,.34));
+}
+.snow-cap-body{
+  fill:url(#snow-grad-dark);
+  stroke:none;
+}
+.snow-cap-rim{
+  fill:none;
+  stroke:rgba(255,255,255,.92);
+  stroke-width:.85;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.snow-glint{
+  fill:#FFFFFF;
+  filter:drop-shadow(0 0 2.5px rgba(186,230,253,.95));
+  transition:opacity .12s linear;
+}
+[data-theme=light] .snow-cap{
+  filter:drop-shadow(0 1.5px 2.5px rgba(60,50,35,.22)) drop-shadow(0 -1px 1.5px rgba(255,255,255,.85));
+}
+[data-theme=light] .snow-cap-body{
+  fill:url(#snow-grad-light);
+  stroke:rgba(148,163,184,.28);
+  stroke-width:.45;
+}
+[data-theme=light] .snow-cap-rim{
+  stroke:rgba(255,255,255,.96);
+  stroke-width:.95;
+}
+[data-theme=light] .snow-glint{
+  fill:#FFFFFF;
+  filter:drop-shadow(0 0 2px rgba(56,189,248,.6));
+}
+
+@keyframes snow-jiggle{
+  0%{transform:translate3d(var(--tx,0px),var(--ty,0px),0) scaleY(var(--snow-scale,1)) rotate(0deg)}
+  20%{transform:translate3d(calc(var(--tx,0px) + calc(1.9px * var(--snow-jiggle-amp,1))),calc(var(--ty,0px) + calc(.5px * var(--snow-jiggle-amp,1))),0) scaleY(calc(var(--snow-scale,1) * .91)) rotate(calc(.9deg * var(--snow-jiggle-amp,1)))}
+  45%{transform:translate3d(calc(var(--tx,0px) - calc(1.7px * var(--snow-jiggle-amp,1))),var(--ty,0px),0) scaleY(calc(var(--snow-scale,1) * 1.04)) rotate(calc(-.75deg * var(--snow-jiggle-amp,1)))}
+  72%{transform:translate3d(calc(var(--tx,0px) + calc(.85px * var(--snow-jiggle-amp,1))),var(--ty,0px),0) scaleY(calc(var(--snow-scale,1) * .98)) rotate(calc(.35deg * var(--snow-jiggle-amp,1)))}
+  100%{transform:translate3d(var(--tx,0px),var(--ty,0px),0) scaleY(var(--snow-scale,1)) rotate(0deg)}
+}
+.snow-cap.snow-jiggle{
+  animation:snow-jiggle .38s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+/* Toggle Button */
+.snow-toggle{
+  position:relative;
+  transition:color .22s ease,border-color .22s ease,background-color .22s ease,box-shadow .22s ease,transform .16s ease;
+}
+.snow-toggle .snow-icon{
+  width:18px;
+  height:18px;
+  flex-shrink:0;
+  display:block;
+  transition:transform .34s cubic-bezier(.22,1,.36,1),color .22s ease,filter .22s ease;
+}
+.snow-toggle .snow-slash{
+  transition:opacity .22s ease,transform .22s ease;
+  transform-origin:center;
+}
+.snow-toggle.snow-active{
+  color:#BAE6FD !important;
+  border-color:rgba(125,211,252,.48) !important;
+  background:rgba(56,189,248,.13) !important;
+  box-shadow:0 0 0 1px rgba(125,211,252,.22),0 0 16px rgba(56,189,248,.24);
+}
+.snow-toggle.snow-active .snow-icon{
+  transform:rotate(30deg);
+  filter:drop-shadow(0 0 6px rgba(186,230,253,.65));
+}
+.snow-toggle.snow-active .snow-slash{
+  opacity:0;
+  transform:scale(.6);
+}
+[data-theme=light] .snow-toggle.snow-active{
+  color:#0284C7 !important;
+  border-color:rgba(2,132,199,.38) !important;
+  background:rgba(14,165,233,.12) !important;
+  box-shadow:0 0 0 1px rgba(2,132,199,.16),0 2px 10px rgba(2,132,199,.18);
+}
+[data-theme=light] .snow-toggle.snow-active .snow-icon{
+  filter:drop-shadow(0 0 4px rgba(14,165,233,.35));
+}
+.snow-toggle:active{
+  transform:scale(.94);
+}
+.snow-toggle .snow-btn-text{
+  font-size:.82rem;
+  font-weight:700;
+  white-space:nowrap;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .snow-cap.snow-jiggle{animation:none !important}
+  .snow-toggle .snow-icon{transition:none !important}
+}
