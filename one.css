@@ -157,3 +157,4 @@ html.vp-locked,html.vp-locked body{overflow:hidden!important}
 .vp-shield-card h2{margin:0 0 10px;font-size:1.35rem;font-weight:800;color:var(--text)}
 .vp-shield-card p{margin:0 0 20px;font-size:.92rem;line-height:1.8;color:var(--muted)}
 .vp-shield-card .btn{min-width:160px}
+.stages-loading{grid-column:1/-1;text-align:center;padding:18px}

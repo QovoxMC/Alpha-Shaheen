@@ -21,8 +21,12 @@
       if (manual) say(r ? 'لسه الصيانة شغالة. هنرجعك أوتوماتيك أول ما تخلص.' : App.message('network'), r ? 'info' : 'error');
     };
     $('#retry').addEventListener('click', async e => { const btn = e.currentTarget; App.busy(btn, true); await check(true); App.busy(btn, false); });
+    let lastCheck = Date.now();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastCheck > 60000) { lastCheck = Date.now(); check(false); }
+    });
+    window.addEventListener('online', () => { lastCheck = Date.now(); check(false); });
     check(false);
-    setInterval(() => check(false), 30000);
   }
   const supportText = {
     blocked: 'السلام عليكم، حسابي اتوقف مؤقتًا على منصة ألفا الفيزياء وظهرلي «تم تأمين اتصالك». محتاج مساعدة.',
@@ -75,8 +79,11 @@
     document.addEventListener('guard:blocked', show);
     $('#retry').addEventListener('click', async e => { const btn = e.currentTarget; App.busy(btn, true); await check(true); App.busy(btn, false); });
     await show();
+    let lastBlkCheck = Date.now();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastBlkCheck > 120000) { lastBlkCheck = Date.now(); check(false); }
+    });
     timer = setInterval(draw, 1000);
-    setInterval(() => check(false), 60000);
     check(false);
   }
   if (page === 'err') {
@@ -124,7 +131,6 @@
     });
     draw();
     setInterval(draw, 1000);
-    setInterval(() => check(false), 20000);
     $('#retry').addEventListener('click', async e => { const btn = e.currentTarget; App.busy(btn, true); await check(true); App.busy(btn, false); });
     check(false);
   }
@@ -143,7 +149,6 @@
     };
     window.addEventListener('online', () => tryBack(false));
     $('#retry').addEventListener('click', () => tryBack(true));
-    setInterval(() => tryBack(false), 15000);
   }
   if (page === 'no') {
     $('#main').href = new URL(App.token() ? 'main/main.html' : 'login/login.html', BASE).href;

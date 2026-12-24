@@ -692,16 +692,26 @@ function renderResultsChart(finished, avg) {
   box.hidden = false;
   const items = finished.slice().sort((a, b) => new Date(a.submittedAt || a.startedAt || 0) - new Date(b.submittedAt || b.startedAt || 0)).slice(-12);
   const bestItem = items.reduce((m, x) => (x.score / x.total > m.score / m.total ? x : m), items[0]);
-  if (sub) sub.textContent = `آخر ${items.length} اختبارات · المتوسط العام ${avg}% · أعلى أداء: ${bestItem.title}`;
+  if (sub) sub.textContent = `آخر ${items.length} اختبارات · المتوسط ${avg}% · أعلى أداء: ${bestItem.title}`;
   const ns = 'http://www.w3.org/2000/svg';
-  const W = Math.max(360, items.length * 64 + 64), H = 210, padL = 38, padR = 16, padT = 22, padB = 40;
+  const W = Math.max(320, items.length * 54 + 54), H = 158, padL = 34, padR = 14, padT = 18, padB = 34;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const s = document.createElementNS(ns, 'svg');
   s.setAttribute('viewBox', `0 0 ${W} ${H}`);
   s.setAttribute('class', 'res-svg');
   s.setAttribute('role', 'img');
-  s.setAttribute('aria-label', 'رسم بياني لدرجات الطالب');
-  [0, 25, 50, 75, 100].forEach(pct => {
+  s.setAttribute('aria-label', 'رسم بياني ومنحنى أداء الطالب');
+
+  const defs = document.createElementNS(ns, 'defs');
+  const grad = document.createElementNS(ns, 'linearGradient');
+  grad.setAttribute('id', 'res-area-grad');
+  grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0');
+  grad.setAttribute('x2', '0'); grad.setAttribute('y2', '1');
+  const s1 = document.createElementNS(ns, 'stop'); s1.setAttribute('offset', '0%'); s1.setAttribute('stop-color', '#C6A468'); s1.setAttribute('stop-opacity', '0.32');
+  const s2 = document.createElementNS(ns, 'stop'); s2.setAttribute('offset', '100%'); s2.setAttribute('stop-color', '#C6A468'); s2.setAttribute('stop-opacity', '0.01');
+  grad.append(s1, s2); defs.append(grad); s.append(defs);
+
+  [0, 50, 100].forEach(pct => {
     const y = padT + plotH - (pct / 100) * plotH;
     const line = document.createElementNS(ns, 'line');
     line.setAttribute('x1', padL); line.setAttribute('x2', W - padR);
@@ -713,40 +723,74 @@ function renderResultsChart(finished, avg) {
     lbl.textContent = pct + '%';
     s.append(line, lbl);
   });
+
   const avgY = padT + plotH - (avg / 100) * plotH;
   const avgLine = document.createElementNS(ns, 'line');
   avgLine.setAttribute('x1', padL); avgLine.setAttribute('x2', W - padR);
   avgLine.setAttribute('y1', avgY); avgLine.setAttribute('y2', avgY);
   avgLine.setAttribute('class', 'res-avg-line');
   s.append(avgLine);
+
   const step = plotW / items.length;
-  const barW = Math.min(34, Math.max(16, step * 0.54));
+  const barW = Math.min(22, Math.max(10, step * 0.42));
+  const pts = [];
+
   items.forEach((x, idx) => {
     const pct = Math.round(x.score * 100 / x.total);
-    const bh = Math.max(4, (pct / 100) * plotH);
-    const bx = padL + idx * step + (step - barW) / 2;
+    const bh = Math.max(3, (pct / 100) * plotH);
+    const cx = padL + idx * step + step / 2;
+    const bx = cx - barW / 2;
     const by = padT + plotH - bh;
+    pts.push({ x: cx, y: by, pct, title: x.title, score: x.score, total: x.total });
     const tone = pct >= 75 ? 'ok' : pct >= 50 ? 'mid' : 'low';
     const rect = document.createElementNS(ns, 'rect');
     rect.setAttribute('x', bx.toFixed(1)); rect.setAttribute('y', by.toFixed(1));
     rect.setAttribute('width', barW.toFixed(1)); rect.setAttribute('height', bh.toFixed(1));
-    rect.setAttribute('rx', '6'); rect.setAttribute('class', 'res-bar ' + tone);
-    const title = document.createElementNS(ns, 'title');
-    title.textContent = `${x.title}: ${x.score}/${x.total} (${pct}%)`;
-    rect.append(title);
-    const val = document.createElementNS(ns, 'text');
-    val.setAttribute('x', (bx + barW / 2).toFixed(1)); val.setAttribute('y', (by - 6).toFixed(1));
-    val.setAttribute('text-anchor', 'middle'); val.setAttribute('class', 'res-val');
-    val.textContent = pct + '%';
-    const cap = document.createElementNS(ns, 'text');
-    cap.setAttribute('x', (bx + barW / 2).toFixed(1)); cap.setAttribute('y', H - 14);
-    cap.setAttribute('text-anchor', 'middle'); cap.setAttribute('class', 'res-cap');
-    const shortTitle = x.title.length > 9 ? x.title.slice(0, 8) + '…' : x.title;
-    cap.textContent = shortTitle;
-    s.append(rect, val, cap);
+    rect.setAttribute('rx', '5'); rect.setAttribute('class', 'res-bar res-bar-soft ' + tone);
+    const t = document.createElementNS(ns, 'title');
+    t.textContent = `${x.title}: ${x.score}/${x.total} (${pct}%)`;
+    rect.append(t);
+    s.append(rect);
   });
+
+  if (pts.length >= 2) {
+    let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i], p1 = pts[i + 1];
+      const mx = ((p0.x + p1.x) / 2).toFixed(1);
+      d += ` C ${mx} ${p0.y.toFixed(1)}, ${mx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+    }
+    const baseLineY = (padT + plotH).toFixed(1);
+    const areaD = `${d} L ${pts[pts.length - 1].x.toFixed(1)} ${baseLineY} L ${pts[0].x.toFixed(1)} ${baseLineY} Z`;
+    const area = document.createElementNS(ns, 'path');
+    area.setAttribute('d', areaD); area.setAttribute('class', 'res-area');
+    const curve = document.createElementNS(ns, 'path');
+    curve.setAttribute('d', d); curve.setAttribute('class', 'res-curve');
+    s.append(area, curve);
+  }
+
+  pts.forEach(p => {
+    const tone = p.pct >= 75 ? 'ok' : p.pct >= 50 ? 'mid' : 'low';
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', p.x.toFixed(1)); dot.setAttribute('cy', p.y.toFixed(1));
+    dot.setAttribute('r', '4'); dot.setAttribute('class', 'res-dot ' + tone);
+    const t = document.createElementNS(ns, 'title');
+    t.textContent = `${p.title}: ${p.score}/${p.total} (${p.pct}%)`;
+    dot.append(t);
+    const val = document.createElementNS(ns, 'text');
+    val.setAttribute('x', p.x.toFixed(1)); val.setAttribute('y', Math.max(10, p.y - 8).toFixed(1));
+    val.setAttribute('text-anchor', 'middle'); val.setAttribute('class', 'res-val');
+    val.textContent = p.pct + '%';
+    const cap = document.createElementNS(ns, 'text');
+    cap.setAttribute('x', p.x.toFixed(1)); cap.setAttribute('y', H - 10);
+    cap.setAttribute('text-anchor', 'middle'); cap.setAttribute('class', 'res-cap');
+    cap.textContent = p.title.length > 9 ? p.title.slice(0, 8) + '…' : p.title;
+    s.append(dot, val, cap);
+  });
+
   host.replaceChildren(s);
 }
+
 function renderResults() {
   const list = $('#results-list');
   if (!list) return;
@@ -801,10 +845,9 @@ async function start(data) {
   checkReminders();
   if (!loadUser.timer) loadUser.timer = setInterval(checkReminders, 15000);
   if ($('#home-announcement')) Site.load().then(s => { const text = s && s.settings && s.settings.announcement; if (text) { $('#home-announcement').textContent = text; $('#home-announcement').hidden = false; } });
-  const stale = () => !document.hidden && navigator.onLine && Date.now() - lastBoot > 60000 && !(Quiz && Quiz.running());
+  const stale = () => !document.hidden && navigator.onLine && Date.now() - lastBoot > 180000 && !(Quiz && Quiz.running());
   document.addEventListener('visibilitychange', () => { if (stale()) refreshBoot(true); });
   window.addEventListener('online', () => { if (!(Quiz && Quiz.running())) refreshBoot(true); });
-  setInterval(() => { if (stale() && Date.now() - lastBoot > 300000) refreshBoot(true); }, 60000);
 }
 $('#user-retry').addEventListener('click', loadUser);
 $('#courses-retry')?.addEventListener('click', () => refreshBoot(false));

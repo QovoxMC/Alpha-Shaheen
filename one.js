@@ -1,3 +1,14 @@
+(() => {
+  const noop = () => {};
+  try {
+    const c = window.console;
+    if (c) {
+      for (const k of ['log', 'info', 'warn', 'error', 'debug', 'trace', 'dir', 'dirxml', 'table', 'group', 'groupCollapsed', 'groupEnd', 'time', 'timeEnd', 'assert', 'clear', 'count']) {
+        try { Object.defineProperty(c, k, { value: noop, writable: false, configurable: false }); } catch { try { c[k] = noop; } catch {} }
+      }
+    }
+  } catch {}
+})();
 const RAW_SERVERS = [
   'https://alpah-py.mahmoudmomajeed.workers.dev',
   ''
@@ -823,7 +834,7 @@ const Site = (() => {
     const s = r.settings || {};
     const text = s.maintenance ? (s.maintenance_message || App.message('maintenance')) : s.announcement;
     if (note) { note.textContent = text || ''; note.hidden = !text; }
-    if (!grid || !Array.isArray(r.stages) || !r.stages.length) return;
+    if (!grid || !Array.isArray(r.stages)) return; if (!r.stages.length) { const p = document.createElement('p'); p.className = 'muted stages-loading'; p.textContent = 'لا توجد مراحل مضافة حاليًا.'; grid.replaceChildren(p); return; }
     grid.replaceChildren(...r.stages.map(st => {
       const a = document.createElement('a'); a.className = 'grade'; a.href = App.token() ? 'main/main.html#courses' : s.registration_open === false ? 'login/login.html' : 'login/login.html#register';
       const h = document.createElement('h3'); h.textContent = st.name;

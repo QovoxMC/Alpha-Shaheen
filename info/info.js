@@ -14,7 +14,7 @@
       const renderAbout = data => {
         const st = (data && data.settings) || null;
         if (st && st.about) { const box = $('#about-text'); box.replaceChildren(...st.about.split(/\n{2,}|\n/).filter(Boolean).map(t => { const p = document.createElement('p'); p.textContent = t; return p; })); }
-        if (data && Array.isArray(data.stages) && data.stages.length) $('#about-stages').replaceChildren(...data.stages.map(x => { const li = document.createElement('li'); li.textContent = x.name; return li; }));
+        if (data && Array.isArray(data.stages)) { const ul = $('#about-stages'); if (data.stages.length) ul.replaceChildren(...data.stages.map(x => { const li = document.createElement('li'); li.textContent = x.name; return li; })); else { const li = document.createElement('li'); li.className = 'muted'; li.textContent = 'لا توجد مراحل مضافة حاليًا.'; ul.replaceChildren(li); } }
       };
       Site.subscribe(renderAbout);
       renderAbout(r);

@@ -462,3 +462,13 @@ body.sidebar-collapsed .side-sub{display:none}
 .q-bubble.wrong{background:var(--danger);border-color:var(--danger);color:#FFFFFF}
 .q-submitted-icon{width:76px;height:76px;border-radius:50%;background:color-mix(in srgb,var(--success) 16%,transparent);color:var(--success);border:2px solid var(--success);display:grid;place-items:center;flex-shrink:0}
 .q-submitted-icon .icon{width:34px;height:34px}
+
+/* Compact combined bar + smooth curve chart */
+.results-chart-card{padding:14px 16px;gap:10px}
+.res-svg{max-height:195px}
+.res-bar-soft{opacity:.38}
+.res-bar-soft:hover{opacity:.72}
+.res-area{fill:url(#res-area-grad);pointer-events:none}
+.res-curve{fill:none;stroke:#C6A468;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 6px rgba(198,164,104,.35))}
+.res-dot{fill:#C6A468;stroke:var(--surface);stroke-width:2}
+.res-dot.low{fill:#F87171}
