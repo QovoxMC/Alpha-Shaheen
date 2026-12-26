@@ -80,7 +80,7 @@ function uniqueOpen(list) {
   list.forEach(c => c.lectures.forEach(l => { if ((l.open || l.owned) && !seen.has(l.id)) seen.set(l.id, { c, l }); }));
   return [...seen.values()];
 }
-function lectureStats(l) { const finished = l.items.filter(it => done.has(itemKey(l, it))).length; return { finished, total: l.items.length }; }
+function lectureStats(l) { const finished = l.items.filter(it => done.has(itemKey(l, it)) || (it.views && (it.used || 0) > 0)).length; return { finished, total: l.items.length }; }
 function courseStats(c) {
   let finished = 0, total = 0;
   c.lectures.forEach(l => { if (!(l.open || l.owned)) return; const s = lectureStats(l); finished += s.finished; total += s.total; });
@@ -145,6 +145,21 @@ function applyBoot(r) {
   if (Array.isArray(r.results)) results = r.results;
   if (Array.isArray(r.notices)) renderNotices(r.notices);
   coursesState = 'ready';
+  if (owner && Array.isArray(courses)) {
+    for (const c of courses) {
+      for (const l of (c.lectures || [])) {
+        for (const it of (l.items || [])) {
+          if (it && it.views && (it.used || 0) > 0) {
+            const k = itemKey(l, it);
+            if (!done.has(k)) {
+              done.add(k);
+              DB.put('progress', { key: k, owner, lecture: l.id, item: it.id, at: new Date().toISOString() }).catch(() => {});
+            }
+          }
+        }
+      }
+    }
+  }
 }
 function refreshBoot(silent) {
   if (booting) return booting;
@@ -448,6 +463,7 @@ async function renderLecture(courseId, lectureId, itemId) {
   const count = x => { if (typeof x.views === 'number' && it.views) { it.used = Math.min(x.used || 0, it.views); renderItems(); } };
   if (r.code === 'views_done') {
     it.used = it.views || it.used;
+    if (!done.has(itemKey(l, it))) setItem(l, it, true);
     renderItems();
     viewKey = '';
     const card = el('div', 'views-ended');
@@ -475,7 +491,7 @@ async function renderLecture(courseId, lectureId, itemId) {
       onProgress: (t, d) => { if (Number.isFinite(t)) DB.put('kv', { t: d && t > d - 8 ? 0 : t, at: Date.now() }, posKey); },
       onEnd: () => { if (!done.has(itemKey(l, it))) setItem(l, it, true); },
       refresh: async () => { const x = await ask('stream'); return x.ok ? x.url : ''; },
-      onWatched: session ? async share => { const x = await App.api('watched', { token, session, share }); if (x.ok) { count(x); feedback(box, x.used >= x.views ? 'دي كانت آخر مشاهدة مسموحة للفيديو ده.' : `اتحسبت مشاهدة. فاضلك ${x.views - x.used} من ${x.views}.`, 'info'); } } : null
+      onWatched: session ? async share => { const x = await App.api('watched', { token, session, share }); if (x.ok) { count(x); if (!done.has(itemKey(l, it))) setItem(l, it, true); feedback(box, x.used >= x.views ? 'دي كانت آخر مشاهدة مسموحة للفيديو ده.' : `اتحسبت مشاهدة. فاضلك ${x.views - x.used} من ${x.views}.`, 'info'); } } : null
     });
   } else {
     Player.pdf(stage, { url: r.url, mark: (r.mark && (r.mark.name || r.mark.phone)) ? r.mark : (user ? { name: user.name || '', phone: user.studentPhone || user.phone || '' } : {}), tab: async () => { const x = await ask('tab'); if (!x.ok) feedback(box, App.message(x.code)); return x.ok ? x.url : ''; } });

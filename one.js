@@ -529,9 +529,17 @@ const Guard = (() => {
     });
   }
   const ViewportGuard = (() => {
-    const KEY = 'ap_vp_baseline_v1';
-    const STEPS = [[50, 40], [120, 90], [200, 150]];
-    const isMobile = () => (navigator.maxTouchPoints > 0 && Math.min(screen.width || 0, screen.height || 0) <= 1024) || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    // Dedicated key — never touches login session token or device fingerprint
+    const KEY = 'ap_vp_baseline_v2';
+    const TOL_W = 120;
+    const TOL_H = 100;
+    const isRealMobileUA = () => /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const isTypingField = () => {
+      const a = document.activeElement;
+      if (!a) return false;
+      const tag = (a.tagName || '').toUpperCase();
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || a.isContentEditable;
+    };
     const readDims = () => ({
       iw: Math.round(window.innerWidth || 0),
       ih: Math.round(window.innerHeight || 0),
@@ -543,8 +551,8 @@ const Guard = (() => {
     });
     const buildProfile = d => ({
       base: d,
-      up: STEPS.map(([dx, dy]) => ({ iw: d.iw + dx, ih: d.ih + dy })),
-      down: STEPS.map(([dx, dy]) => ({ iw: Math.max(100, d.iw - dx), ih: Math.max(100, d.ih - dy) })),
+      larger: { iw: d.iw + TOL_W, ih: d.ih + TOL_H },
+      smaller: { iw: Math.max(100, d.iw - TOL_W), ih: Math.max(100, d.ih - TOL_H) },
       t: Date.now()
     });
     const loadProfile = () => {
@@ -552,7 +560,7 @@ const Guard = (() => {
         const raw = localStorage.getItem(KEY);
         if (!raw) return null;
         const p = JSON.parse(raw);
-        if (!p || !p.base || !Array.isArray(p.up) || !Array.isArray(p.down) || p.up.length !== 3 || p.down.length !== 3) return null;
+        if (!p || !p.base || !p.larger || !p.smaller) return null;
         return p;
       } catch { return null; }
     };
@@ -563,14 +571,18 @@ const Guard = (() => {
       const vv = window.visualViewport;
       return !!(vv && typeof vv.scale === 'number' && Math.abs(vv.scale - 1) > 0.05);
     };
-    const isExtremeGap = (d, base) => {
+    const isDevtoolsGap = d => {
       const wGap = d.ow - d.iw;
       const hGap = d.oh - d.ih;
-      const bw = base ? Math.max(0, base.ow - base.iw) : 0;
-      const bh = base ? Math.max(0, base.oh - base.ih) : 0;
-      return (d.ow >= 700 && wGap >= Math.max(160, bw + 140) && d.iw / d.ow < 0.85)
-          || (d.oh >= 500 && hGap >= Math.max(160, bh + 140) && d.ih / d.oh < 0.82);
+      return (d.ow >= 700 && wGap >= 160 && d.iw / d.ow < 0.85)
+          || (d.oh >= 500 && hGap >= 160 && d.ih / d.oh < 0.82);
     };
+    const isOrientationSwap = (d, b) => (
+      Math.abs(d.sw - b.sh) <= 24 && Math.abs(d.sh - b.sw) <= 24
+    );
+    const sameScreen = (d, b) => (
+      (Math.abs(d.sw - b.sw) <= 24 && Math.abs(d.sh - b.sh) <= 24) || isOrientationSwap(d, b)
+    );
     let profile = null;
     let streak = 0;
     let locked = false;
@@ -603,34 +615,35 @@ const Guard = (() => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn primary';
-      btn.textContent = 'إعادة الفحص';
-      btn.addEventListener('click', () => { streak = 0; check(true); });
-      card.append(mark, code, h, p, btn);
+      btn.textContent = 'متابعة';
+      btn.addEventListener('click', () => go('secured.html', false));
+      mark.append(code);
+      card.append(mark, h, p, btn);
       overlay.append(card);
       document.body.append(overlay);
       return overlay;
     }
 
     function setLocked(on) {
-      if (locked === on) return;
-      locked = on;
+      locked = !!on;
       const el = ensureOverlay();
-      el.hidden = !on;
-      document.documentElement.classList.toggle('vp-locked', on);
-      if (on) {
+      el.hidden = !locked;
+      document.documentElement.classList.toggle('vp-locked', locked);
+      if (locked) {
         const btn = el.querySelector('button');
         if (btn) btn.focus({ preventScroll: true });
       }
     }
 
     function initBaseline(d) {
-      if (isMobile() || d.ow < 400 || d.oh < 300 || d.iw < 300 || d.ih < 200) return;
+      if (d.ow < 300 || d.oh < 300 || d.iw < 240 || d.ih < 200) return;
       const existing = loadProfile();
-      if (existing && Math.abs(existing.base.sw - d.sw) <= 20 && Math.abs(existing.base.sh - d.sh) <= 20) {
+      if (existing && sameScreen(d, existing.base)) {
         profile = existing;
         return;
       }
-      if (!isExtremeGap(d, null)) {
+      // Never save a DevTools-open window as the legitimate baseline
+      if (!isDevtoolsGap(d)) {
         profile = buildProfile(d);
         saveProfile(profile);
       } else {
@@ -639,24 +652,25 @@ const Guard = (() => {
     }
 
     function anomaly(d) {
-      if (isMobile() || document.fullscreenElement || isZoomed()) return false;
-      if (d.ow < 750 || d.oh < 480 || d.iw <= 0 || d.ih <= 0) return false;
-      if (profile && Math.abs(d.dpr - profile.base.dpr) > 0.05) {
-        profile = buildProfile(d);
-        saveProfile(profile);
+      if (document.fullscreenElement || isZoomed()) return false;
+      if (d.iw <= 0 || d.ih <= 0) return false;
+      // Ignore temporary soft-keyboard height shrink when typing on mobile/tablet
+      if (isRealMobileUA() && isTypingField()) return false;
+      // Ignore genuine device rotation (portrait <-> landscape) on phones/tablets
+      if (isRealMobileUA() && profile && isOrientationSwap(d, profile.base)) {
         return false;
       }
+      // Always catch DevTools docked or Responsive Mode (outer window large, inner shrunk)
+      if (d.ow >= 650 && d.oh >= 420 && isDevtoolsGap(d)) return true;
       if (!profile) return false;
-      if (isExtremeGap(d, profile.base)) return true;
-      const wGap = d.ow - d.iw;
-      const hGap = d.oh - d.ih;
-      const bGapW = Math.max(0, profile.base.ow - profile.base.iw);
-      const bGapH = Math.max(0, profile.base.oh - profile.base.ih);
-      const minW = Math.min(...profile.down.map(x => x.iw));
-      const minH = Math.min(...profile.down.map(x => x.ih));
-      const sideDock = wGap >= bGapW + 160 && d.iw < minW && d.iw / d.ow < 0.85;
-      const bottomDock = hGap >= bGapH + 160 && d.ih < minH && d.ih / d.oh < 0.82;
-      return sideDock || bottomDock;
+      // Allow real phones/tablets/TVs whose screen matches their saved first-run baseline
+      const outW = d.iw < profile.smaller.iw || d.iw > profile.larger.iw;
+      const outH = d.ih < profile.smaller.ih || d.ih > profile.larger.ih;
+      // On real mobile/tablet with matching outer window, don't false-block browser bar resize
+      if (isRealMobileUA() && d.ow <= 1450 && Math.abs(d.ow - profile.base.ow) <= 40 && Math.abs(d.ow - d.iw) < 60) {
+        return false;
+      }
+      return outW || outH;
     }
 
     async function enforcePenalty() {
@@ -678,9 +692,7 @@ const Guard = (() => {
     function check(immediate = false) {
       if (off || secured || locked || document.visibilityState === 'hidden') return;
       const d = readDims();
-      if (!profile || Math.abs(profile.base.sw - d.sw) > 20 || Math.abs(profile.base.sh - d.sh) > 20) {
-        initBaseline(d);
-      }
+      if (!profile) initBaseline(d);
       if (anomaly(d)) {
         if (immediate) { enforcePenalty(); return; }
         streak++;
@@ -688,24 +700,33 @@ const Guard = (() => {
           enforcePenalty();
         } else {
           clearTimeout(confirmTimer);
-          confirmTimer = setTimeout(() => check(false), 500);
+          confirmTimer = setTimeout(() => check(false), 350);
         }
       } else {
         streak = 0;
         clearTimeout(confirmTimer);
-        if (!profile && !isExtremeGap(d)) initBaseline(d);
       }
     }
 
     function start() {
-      if (off || secured || isMobile()) return;
+      if (off || secured) return;
       initBaseline(readDims());
-      const onResize = () => { clearTimeout(timer); timer = setTimeout(() => check(false), 250); };
+      const onResize = () => { clearTimeout(timer); timer = setTimeout(() => check(false), 180); };
       window.addEventListener('resize', onResize, { passive: true });
-      window.addEventListener('orientationchange', onResize, { passive: true });
+      window.addEventListener('orientationchange', () => {
+        streak = 0;
+        clearTimeout(confirmTimer);
+        setTimeout(() => {
+          const d = readDims();
+          if (!isDevtoolsGap(d) && isRealMobileUA()) {
+            profile = buildProfile(d);
+            saveProfile(profile);
+          }
+        }, 450);
+      }, { passive: true });
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') onResize(); });
-      setInterval(() => { if (document.visibilityState === 'visible') check(false); }, 1500);
-      setTimeout(() => check(false), 600);
+      setInterval(() => { if (document.visibilityState === 'visible') check(false); }, 1000);
+      setTimeout(() => check(false), 450);
     }
 
     return { start, check, getProfile: () => profile || loadProfile() };
