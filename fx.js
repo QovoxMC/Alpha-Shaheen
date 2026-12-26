@@ -43,7 +43,7 @@
     const r = el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > innerHeight) return;
     const sides = [Math.random() > 0.5 ? [r.left, r.top, r.right, r.top] : [r.right, r.bottom, r.left, r.bottom]];
-    
+
     for (const s of sides) path(bolt(s[0], s[1], s[2], s[3], 2.2, Math.max(5, Math.round(Math.hypot(s[2] - s[0], s[3] - s[1]) / 18))), 1, 420);
   }
   function flash(t) {

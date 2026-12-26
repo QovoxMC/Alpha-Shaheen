@@ -529,7 +529,7 @@ const Guard = (() => {
     });
   }
   const ViewportGuard = (() => {
-    // Dedicated key — never touches login session token or device fingerprint
+
     const KEY = 'ap_vp_baseline_v2';
     const TOL_W = 120;
     const TOL_H = 100;
@@ -642,7 +642,7 @@ const Guard = (() => {
         profile = existing;
         return;
       }
-      // Never save a DevTools-open window as the legitimate baseline
+
       if (!isDevtoolsGap(d)) {
         profile = buildProfile(d);
         saveProfile(profile);
@@ -654,19 +654,19 @@ const Guard = (() => {
     function anomaly(d) {
       if (document.fullscreenElement || isZoomed()) return false;
       if (d.iw <= 0 || d.ih <= 0) return false;
-      // Ignore temporary soft-keyboard height shrink when typing on mobile/tablet
+
       if (isRealMobileUA() && isTypingField()) return false;
-      // Ignore genuine device rotation (portrait <-> landscape) on phones/tablets
+
       if (isRealMobileUA() && profile && isOrientationSwap(d, profile.base)) {
         return false;
       }
-      // Always catch DevTools docked or Responsive Mode (outer window large, inner shrunk)
+
       if (d.ow >= 650 && d.oh >= 420 && isDevtoolsGap(d)) return true;
       if (!profile) return false;
-      // Allow real phones/tablets/TVs whose screen matches their saved first-run baseline
+
       const outW = d.iw < profile.smaller.iw || d.iw > profile.larger.iw;
       const outH = d.ih < profile.smaller.ih || d.ih > profile.larger.ih;
-      // On real mobile/tablet with matching outer window, don't false-block browser bar resize
+
       if (isRealMobileUA() && d.ow <= 1450 && Math.abs(d.ow - profile.base.ow) <= 40 && Math.abs(d.ow - d.iw) < 60) {
         return false;
       }
@@ -835,7 +835,7 @@ const Site = (() => {
     const saved = c && c.data ? c.data : null;
     const age = c ? Date.now() - c.at : -1;
     if (!fresh && saved && age >= 0 && age < 60000) {
-      // Refresh in background so changes from the panel appear immediately on next view / reload
+
       fetchRemote(saved).catch(() => {});
       return saved;
     }
@@ -929,7 +929,6 @@ App.ready.then(() => {
   if (grid) new MutationObserver(updateLinks).observe(grid, { childList: true });
 });
 
-/* ==================== Unified Centered Popup Notifications ==================== */
 (() => {
   const DEV_RE = /(failed to fetch|networkerror|typeerror|syntaxerror|referenceerror|unexpected token|json\.parse|\bcors\b|\berr_[a-z_]+|\bhttp\s*[45]\d\d\b|workers\.dev|d1_error|sqlite|wrangler|cloudflare|\bd1\b|\bkv\b|binding|stack\s*trace|undefined is not|cannot read prop|الوركر|ووركر|وركر|كلاود\s*فلير|اعدادات\s+الوركر|إعدادات\s+الوركر|بايندنج|متغيرات\s+البيئة|otp[-_]api|site[-_]url)/i;
   const LOADING_RE = /^(جاري |جارٍ |يتم )/;
@@ -986,11 +985,9 @@ App.ready.then(() => {
     if (!clean) return;
     if (kind === 'info' && LOADING_RE.test(clean)) return;
 
-    // Default 3s; scales gently with message length up to 5.4s max
     const duration = Math.min(5400, Math.max(3000, 3000 + Math.max(0, clean.length - 32) * 32));
     const host = getStack();
 
-    // Keep at most 1 active popup so screen stays calm and clean
     while (host.children.length >= 2) host.firstElementChild.remove();
 
     const card = document.createElement('div');

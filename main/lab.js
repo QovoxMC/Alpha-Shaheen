@@ -8,9 +8,8 @@ window.Lab = (() => {
     ['fluids', 'الموائع والحرارة'],
   ];
 
-  // Unique, deduplicated HTML5 PhET Physics simulations (Arabic names + category + SVG icon id)
   const LABS = [
-    // الكهربية والمغناطيسية
+
     { slug: 'circuit-construction-kit-dc-virtual-lab', name: 'المعمل الافتراضي للدوائر (تيار مستمر)', cat: 'elec', icon: 'bolt' },
     { slug: 'circuit-construction-kit-ac-virtual-lab', name: 'المعمل الافتراضي للدوائر (تيار متردد)', cat: 'elec', icon: 'wave' },
     { slug: 'ohms-law', name: 'قانون أوم', cat: 'elec', icon: 'gauge' },
@@ -26,7 +25,6 @@ window.Lab = (() => {
     { slug: 'balloons-and-static-electricity', name: 'البالونات والكهربية الساكنة', cat: 'elec', icon: 'spark' },
     { slug: 'john-travoltage', name: 'التفريغ الكهربي الساكن', cat: 'elec', icon: 'spark' },
 
-    // البصريات والموجات
     { slug: 'geometric-optics', name: 'البصريات الهندسية (العدسات والمرايا)', cat: 'waves', icon: 'optics' },
     { slug: 'bending-light', name: 'انكسار الضوء', cat: 'waves', icon: 'optics' },
     { slug: 'color-vision', name: 'رؤية الألوان', cat: 'waves', icon: 'optics' },
@@ -37,7 +35,6 @@ window.Lab = (() => {
     { slug: 'fourier-making-waves', name: 'فورييه: تكوين الموجات', cat: 'waves', icon: 'wave' },
     { slug: 'normal-modes', name: 'الأنماط الأساسية للاهتزاز', cat: 'waves', icon: 'wave' },
 
-    // الميكانيكا والحركة
     { slug: 'projectile-motion', name: 'حركة المقذوفات', cat: 'mech', icon: 'target' },
     { slug: 'projectile-data-lab', name: 'معمل بيانات المقذوفات', cat: 'mech', icon: 'target' },
     { slug: 'forces-and-motion-basics', name: 'القوى والحركة', cat: 'mech', icon: 'gauge' },
@@ -53,14 +50,12 @@ window.Lab = (() => {
     { slug: 'masses-and-springs', name: 'الكتل والنوابض (الزنبرك)', cat: 'mech', icon: 'wave' },
     { slug: 'hookes-law', name: 'قانون هوك', cat: 'mech', icon: 'gauge' },
 
-    // الحديثة والذرية
     { slug: 'blackbody-spectrum', name: 'إشعاع الجسم الأسود', cat: 'modern', icon: 'flame' },
     { slug: 'rutherford-scattering', name: 'تجربة رذرفورد للتشتت', cat: 'modern', icon: 'atom' },
     { slug: 'build-an-atom', name: 'بناء الذرة', cat: 'modern', icon: 'atom' },
     { slug: 'build-a-nucleus', name: 'بناء النواة', cat: 'modern', icon: 'atom' },
     { slug: 'molecules-and-light', name: 'الجزيئات والضوء', cat: 'modern', icon: 'spark' },
 
-    // الموائع والحرارة
     { slug: 'gas-properties', name: 'خواص الغازات', cat: 'fluids', icon: 'flame' },
     { slug: 'states-of-matter', name: 'حالات المادة', cat: 'fluids', icon: 'drop' },
     { slug: 'energy-forms-and-changes', name: 'أشكال الطاقة وتحولاتها', cat: 'fluids', icon: 'flame' },
@@ -69,7 +64,6 @@ window.Lab = (() => {
     { slug: 'under-pressure', name: 'الضغط داخل السوائل', cat: 'fluids', icon: 'gauge' },
   ];
 
-  // Safety deduplication by slug
   const UNIQUE_LABS = [...new Map(LABS.map(l => [l.slug, l])).values()];
   const embedUrl = slug => `https://phet.colorado.edu/sims/html/${encodeURIComponent(slug)}/latest/${encodeURIComponent(slug)}_all.html?locale=ar`;
 

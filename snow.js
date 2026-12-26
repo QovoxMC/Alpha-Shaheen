@@ -5,7 +5,6 @@
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
   const NS = 'http://www.w3.org/2000/svg';
 
-  // Natural flat-top surfaces where snow rests realistically
   const SURFACE_SELECTOR = [
     '.grade', '.course-card', '.q-card', '.lab-card', '.result-row',
     '.next-lesson', '.home-hero', '.auth-card', '.doc-part', '.stat',
@@ -14,19 +13,16 @@
     '.pay-card', '.lecture-side', '.results-chart-card', '.home-stats > div'
   ].join(',');
 
-  // Form inputs & textareas where snow settles lightly on the top rim
   const INPUT_SELECTOR = [
     'input[type="text"]', 'input[type="search"]', 'input[type="tel"]',
     'input[type="email"]', 'input[type="password"]', 'input[type="number"]',
     'input:not([type])', 'textarea', 'select'
   ].join(',');
 
-  // Prominent pill/CTA buttons (e.g. أنشئ حسابك، عندي حساب) — excludes header/nav/icon/toggle buttons
   const BUTTON_SELECTOR = '.btn';
 
   const ALL_SELECTOR = `${SURFACE_SELECTOR},${INPUT_SELECTOR},${BUTTON_SELECTOR}`;
 
-  // Crisp vector snowflake / slashed-snowflake SVG icons (no emojis)
   function makeSnowIcon(on) {
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'icon snow-icon');
@@ -62,52 +58,39 @@
     return svg;
   }
 
-  // Deterministic PRNG so every surface has a unique, stable organic contour
   function seeded(seed) {
     let s = Math.abs(seed | 0) % 2147483647;
     if (s <= 0) s += 2147483646;
     return () => (s = (s * 16807) % 2147483647) / 2147483647;
   }
 
-  /**
-   * Builds a surface-hugging organic snowdrift SVG path.
-   * - The bottom edge sits FLUSH on y = maxH (exactly at the element's top edge).
-   * - Starts cleanly inside the element's borderTopLeftRadius / borderTopRightRadius.
-   * - Top crest is an asymmetric, multi-harmonic, gently uneven powder drift
-   *   (never a straight bar, never clipping under/inside the surface).
-   * Returns { bodyD, crestD, glints }
-   */
   function buildDriftGeometry(width, maxH, radL, radR, seed) {
     const rnd = seeded(seed);
     const w = Math.max(44, Math.round(width));
-    const baseY = maxH; // exact top surface line
+    const baseY = maxH;
 
-    // Inset slightly less than full radius so snow wraps softly around the top shoulders
     const leftInset = Math.min(w * 0.16, Math.max(1.5, radL * 0.42));
     const rightInset = Math.min(w * 0.16, Math.max(1.5, radR * 0.42));
     const span = Math.max(24, w - leftInset - rightInset);
 
-    // Random harmonic parameters for wind-sculpted unevenness
     const p1 = rnd() * Math.PI * 2;
     const p2 = rnd() * Math.PI * 2;
     const p3 = rnd() * Math.PI * 2;
     const f1 = 1.0 + rnd() * 1.4;
     const f2 = 2.6 + rnd() * 2.2;
     const f3 = 5.2 + rnd() * 3.0;
-    const lean = (rnd() - 0.5) * 0.28; // slight windward mound bias
+    const lean = (rnd() - 0.5) * 0.28;
 
     const segs = Math.max(10, Math.min(34, Math.round(span / 18)));
     const pts = [];
 
     for (let i = 0; i <= segs; i++) {
-      const t = i / segs; // 0 .. 1 across usable span
+      const t = i / segs;
       const x = leftInset + t * span;
 
-      // Soft rounded shoulders that drop cleanly onto the border line at both ends
       const env = Math.sin(t * Math.PI);
       const shoulder = Math.pow(Math.max(0, env), 0.36);
 
-      // Multi-harmonic organic wave (asymmetric, natural wind drift)
       const bias = 1 + lean * (t - 0.5) * 2;
       const w1 = 0.58 + 0.22 * Math.sin(t * Math.PI * 2 * f1 + p1);
       const w2 = 0.14 * Math.sin(t * Math.PI * 2 * f2 + p2);
@@ -119,7 +102,6 @@
       pts.push({ x, y: baseY - h });
     }
 
-    // Smooth quadratic crest curve
     let crestD = `M ${pts[0].x.toFixed(1)} ${baseY.toFixed(1)}`;
     for (let i = 1; i < pts.length - 1; i++) {
       const p0 = pts[i];
@@ -131,10 +113,8 @@
     const last = pts[pts.length - 1];
     crestD += ` L ${last.x.toFixed(1)} ${baseY.toFixed(1)}`;
 
-    // Closed body path: bottom edge stays flush on baseY, curving softly at the tips
     const bodyD = `${crestD} L ${pts[0].x.toFixed(1)} ${baseY.toFixed(1)} Z`;
 
-    // Pick 1–3 subtle ice crystal glint coordinates right along the high points
     const glintCount = span > 260 ? 3 : span > 120 ? 2 : 1;
     const glints = [];
     for (let k = 0; k < glintCount; k++) {
@@ -153,7 +133,6 @@
     return { bodyD, crestD, glints };
   }
 
-  // Runtime state
   let enabled = false;
   let running = false;
   let raf = 0;
@@ -172,7 +151,7 @@
   const flakes = [];
   const bursts = [];
   const puffs = [];
-  const surfaces = new Map(); // Element -> state
+  const surfaces = new Map();
   const toggleButtons = [];
 
   function loadPref() {
@@ -188,7 +167,6 @@
     return 86;
   }
 
-  // 3-layer parallax organic snowflake (far dust, mid powder, rare crisp foreground grain)
   function createFlake(spawnY) {
     const roll = Math.random();
     const layer = roll < 0.48 ? 0 : roll < 0.84 ? 1 : 2;
@@ -204,7 +182,7 @@
       layer === 0 ? 0.24 + Math.random() * 0.22 :
       layer === 1 ? 0.48 + Math.random() * 0.26 :
                     0.72 + Math.random() * 0.26;
-    const shape = Math.random() < 0.52 ? 0 : Math.random() < 0.82 ? 1 : 2; // 0: soft dot, 1: organic oval grain, 2: tiny 4-point sparkle speck
+    const shape = Math.random() < 0.52 ? 0 : Math.random() < 0.82 ? 1 : 2;
     return {
       x: Math.random() * vw,
       y: typeof spawnY === 'number' ? spawnY : -8 - Math.random() * 34,
@@ -271,7 +249,6 @@
       capsLayer.className = 'snow-caps-layer';
       capsLayer.setAttribute('aria-hidden', 'true');
 
-      // Shared SVG gradients for 3D frosted powder depth across all caps
       defsEl = document.createElementNS(NS, 'svg');
       defsEl.setAttribute('width', '0');
       defsEl.setAttribute('height', '0');
@@ -402,7 +379,7 @@
     const state = {
       el,
       cap,
-      // Start with a thin gentle dusting on enable, then build naturally as flakes land
+
       level: 0.14 + Math.random() * 0.16,
       targetMax: 0.88 + Math.random() * 0.12,
       growRate: cap.isInput ? 0.020 : 0.026,
@@ -482,7 +459,6 @@
     cap.body.setAttribute('d', bodyD);
     cap.rim.setAttribute('d', crestD);
 
-    // Render subtle ice-crystal glints along the ridge
     cap.glintsGroup.innerHTML = '';
     cap.glintsData = glints.map((g) => {
       const c = document.createElementNS(NS, 'circle');
@@ -518,8 +494,6 @@
         rebuildCapSvg(state, w, tl, tr);
       }
 
-      // CRITICAL: Bottom edge of SVG (y = maxH) sits FLUSH on r.top (+0.5px anti-alias kiss)
-      // so the snow ALWAYS starts ON TOP of the surface and rises upward — never from underneath!
       const h = state.cap.maxH;
       const x = r.left;
       const y = r.top - h + 0.5;
@@ -538,7 +512,6 @@
       state.cap.svg.style.transform = `translate3d(${tx}, ${ty}, 0) scaleY(${syStr})`;
       state.cap.svg.style.opacity = op.toFixed(2);
 
-      // Soft twinkling sparkle on ice crystals
       if (typeof nowSec === 'number' && state.level > 0.35) {
         for (const g of state.cap.glintsData) {
           const twinkle = Math.max(0, Math.sin(nowSec * 1.9 + g.phase));
@@ -567,7 +540,7 @@
       ctx.fill();
       ctx.restore();
     } else {
-      // Delicate 4-point crystalline speck (NOT an emoji — tiny 2px crisp sparkle)
+
       const s = f.r * 1.25;
       const t = f.r * 0.38;
       ctx.save();
@@ -596,10 +569,8 @@
 
     ctx.clearRect(0, 0, vw, vh);
 
-    // Smooth gradual wind field that breathes slowly left and right
     const wind = Math.sin(elapsed * 0.34) * 14 + Math.sin(elapsed * 0.17 + 1.4) * 8;
 
-    // Gentle gradual ramp-up over ~5.5 seconds when enabled
     if (enabled) {
       const ramp = Math.min(1, elapsed / 5.5);
       const desired = Math.max(6, Math.round(targetFlakeCount() * ramp));
@@ -611,7 +582,6 @@
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
     const baseRgb = isLight ? '255, 255, 255' : '240, 247, 255';
 
-    // Update & render ambient 3-layer flakes + real landing accumulation on surfaces
     for (let i = flakes.length - 1; i >= 0; i--) {
       const f = flakes[i];
       const layerWind = f.layer === 0 ? 0.35 : f.layer === 1 ? 0.72 : 1.08;
@@ -623,7 +593,6 @@
       if (f.x < -16) f.x = vw + 12;
       if (f.x > vw + 16) f.x = -12;
 
-      // Hit-test foreground/mid flakes against visible surface top edges so snow settles naturally
       let landed = false;
       if (enabled && f.layer >= 1 && surfaces.size > 0) {
         for (const [, state] of surfaces) {
@@ -652,7 +621,6 @@
       drawFlake(f, baseRgb, elapsed);
     }
 
-    // Gentle landing puffs
     for (let i = puffs.length - 1; i >= 0; i--) {
       const p = puffs[i];
       p.life += dt;
@@ -665,7 +633,6 @@
       ctx.fill();
     }
 
-    // Update & render interactive burst snow particles (hover / click / typing)
     for (let i = bursts.length - 1; i >= 0; i--) {
       const b = bursts[i];
       b.life += dt;
@@ -689,7 +656,6 @@
       ctx.restore();
     }
 
-    // Smooth ambient baseline buildup + gentle melt on disable
     for (const [, state] of surfaces) {
       if (enabled) {
         if (state.level < state.targetMax) {
@@ -702,7 +668,6 @@
 
     positionCaps(elapsed);
 
-    // Stop cleanly when toggled off and all snow has drifted away (0% idle CPU)
     if (!enabled && flakes.length === 0 && bursts.length === 0 && puffs.length === 0) {
       let anyCap = false;
       for (const [, s] of surfaces) { if (s.level > 0.01) { anyCap = true; break; } }

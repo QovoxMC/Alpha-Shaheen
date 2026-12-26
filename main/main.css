@@ -304,7 +304,6 @@ body.app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:non
 }
 @media (hover: none) { .comm-pick-btn:hover:not(.hover) { transform: none; background: transparent; } .comm-pick-btn:hover:not(.hover) .comm-pick-label { opacity: 0; } }
 
-
 .side-nav a,.side-action,.side-info a{position:relative;overflow:hidden;isolation:isolate;transition:background-color .22s var(--ease),color .22s var(--ease),padding-inline-start .24s var(--ease),box-shadow .22s var(--ease)}
 .side-nav a:hover,.side-nav a:focus-visible,.side-nav a.active,.side-action:hover,.side-action:focus-visible,.side-info a:hover{padding-inline-start:28px}
 .side-nav a:hover .icon,.side-nav a.active .icon{color:var(--accent)}
@@ -393,7 +392,6 @@ body.sidebar-collapsed .side-sub{display:none}
 .pl-mark:empty{display:none}
 .pl-tile{opacity:.09;gap:18px;pointer-events:none}
 
-/* === Virtual Lab (المعمل) === */
 #lab-panel{display:grid;gap:18px}
 #lab-panel[hidden]{display:none!important}
 .lab-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
@@ -442,7 +440,6 @@ body.sidebar-collapsed .side-sub{display:none}
   .lab-modal-title strong{font-size:13px}
 }
 
-/* تسليم الواجب (Bubble Sheet Student UI) */
 .item-chip.submit{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
 .result-icon[data-kind=submit]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
 .acc-item.submit .acc-item-name .icon{color:var(--accent)}
@@ -462,7 +459,6 @@ body.sidebar-collapsed .side-sub{display:none}
 .q-submitted-icon{width:76px;height:76px;border-radius:50%;background:color-mix(in srgb,var(--success) 16%,transparent);color:var(--success);border:2px solid var(--success);display:grid;place-items:center;flex-shrink:0}
 .q-submitted-icon .icon{width:34px;height:34px}
 
-/* Compact combined bar + smooth curve chart */
 .results-chart-card{padding:14px 16px;gap:10px}
 .res-svg{max-height:195px}
 .res-bar-soft{opacity:.38}

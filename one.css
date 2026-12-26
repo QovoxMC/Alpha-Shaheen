@@ -73,7 +73,6 @@ body:has(.quiz-mode) .sc-help,body:has(.player.pseudo-full) .sc-help{display:non
 .sc-help-row.main+.sc-help-row{margin-top:4px;border-top:1px solid var(--border);border-radius:0;padding-top:10px}
 body:has(.sc-help) .foot-bottom,body:has(.sc-help) .app-foot,body:has(.sc-help) .auth-foot{padding-bottom:88px}
 
-
 .hero{position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--accent) 14%,transparent) 1px,transparent 1px);background-size:28px 28px;mask-image:radial-gradient(ellipse 75% 70% at 70% 40%,#000 10%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse 75% 70% at 70% 40%,#000 10%,transparent 75%);opacity:.55}
 .hero-visual{position:relative}
@@ -81,7 +80,6 @@ body:has(.sc-help) .foot-bottom,body:has(.sc-help) .app-foot,body:has(.sc-help) 
 .about-mark img{width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:inherit}
 .about-mark .about-logo-badge{position:absolute;inset-inline-end:16px;bottom:16px;width:68px;height:68px;padding:10px;border-radius:18px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--border);box-shadow:var(--shadow);object-fit:contain}
 .nav a{position:relative;overflow:hidden;transition:color .2s,background .2s}
-
 
 .hero-photo-placeholder{width:100%;aspect-ratio:4/5;border-radius:var(--r-box);border:1px dashed var(--border);background:var(--surface);display:grid;place-items:center;text-align:center;color:var(--muted);padding:24px}
 .about-placeholder{width:100%;height:100%;display:grid;place-items:center;text-align:center;color:var(--muted);padding:24px;font-family:var(--latin);letter-spacing:.12em}
@@ -159,7 +157,6 @@ html.vp-locked,html.vp-locked body{overflow:hidden!important}
 .vp-shield-card .btn{min-width:160px}
 .stages-loading{grid-column:1/-1;text-align:center;padding:18px}
 
-/* ==================== Snow Mode (Frontend Only) ==================== */
 .snow-canvas{
   position:fixed;
   inset:0;
@@ -233,7 +230,6 @@ html.vp-locked,html.vp-locked body{overflow:hidden!important}
   animation:snow-jiggle .38s cubic-bezier(.36,.07,.19,.97) both;
 }
 
-/* Toggle Button */
 .snow-toggle{
   position:relative;
   transition:color .22s ease,border-color .22s ease,background-color .22s ease,box-shadow .22s ease,transform .16s ease;
@@ -286,7 +282,6 @@ html.vp-locked,html.vp-locked body{overflow:hidden!important}
   .snow-toggle .snow-icon{transition:none !important}
 }
 
-/* ==================== Centered Popup Notifications ==================== */
 .alpha-popups{
   position:fixed;
   top:22px;

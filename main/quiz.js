@@ -184,7 +184,7 @@ const Quiz = (() => {
           }));
         };
         const oldDraw = () => renderSheet();
-        // override draw reference below
+
         wrap._sheetRender = oldDraw;
       } else {
         wrap.append(head, warn, stage, choices, nav, confirmBox, palette);
