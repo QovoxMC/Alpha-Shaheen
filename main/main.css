@@ -350,7 +350,6 @@ body.sidebar-collapsed .side-sub{display:none}
 .acc-lec.locked .acc-head{opacity:.85}
 
 .top-profile{margin-inline-start:auto;display:grid;place-items:center;border-radius:50%;transition:transform .2s}.top-profile:hover{transform:scale(1.06)}.top-profile .side-avatar{width:40px;height:40px}.top-profile .avatar-initials{font-size:16px}
-.side-nav a[href="#profile"]{display:none}
 
 .top-theme{margin-inline-start:auto}.top-user{position:relative}.top-profile{margin-inline-start:0!important;border:0;background:none;padding:0;cursor:pointer}
 .user-menu{position:absolute;inset-inline-end:0;top:calc(100% + 10px);z-index:60;min-width:200px;display:grid;gap:2px;padding:6px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 12px 32px rgba(0,0,0,.35)}
