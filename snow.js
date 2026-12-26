@@ -10,7 +10,7 @@
     '.grade', '.course-card', '.q-card', '.lab-card', '.result-row',
     '.next-lesson', '.home-hero', '.auth-card', '.doc-part', '.stat',
     '.contact-card', '.comm-card', '.card', '.notice', '.panel-card',
-    '.feature', '.step', '.faq-item', '.wallet-card', '.profile-card',
+    '.feature', '.faq-item', '.wallet-card', '.profile-card',
     '.pay-card', '.lecture-side', '.results-chart-card', '.home-stats > div'
   ].join(',');
 
@@ -312,7 +312,7 @@
   function isEligible(el) {
     if (!el || !el.isConnected) return false;
     const isBtn = el.matches(BUTTON_SELECTOR);
-    if (el.closest('#snow-caps-layer, .snow-toggle, .icon-btn, nav, header, .topbar, .sidebar, .side-foot, .modal-backdrop, .toast, [hidden]')) {
+    if (el.matches('fieldset, legend, .step, .stepper') || el.closest('#snow-caps-layer, .snow-toggle, .icon-btn, nav, header, .topbar, .sidebar, .side-foot, .modal-backdrop, .toast, .auth-scene, [hidden]')) {
       return false;
     }
     if (!isBtn && el.closest('button, a')) {
@@ -497,7 +497,12 @@
 
   function positionCaps(nowSec) {
     if (!capsLayer) return;
+    const sidebarOpen = !!document.querySelector('.sidebar.open');
     for (const [el, state] of surfaces) {
+      if (sidebarOpen) {
+        state.cap.svg.style.opacity = '0';
+        continue;
+      }
       if (!el.isConnected) { detachSurface(el); continue; }
       const r = el.getBoundingClientRect();
       state.lastRect = r;
@@ -518,7 +523,8 @@
       const h = state.cap.maxH;
       const x = r.left;
       const y = r.top - h + 0.5;
-      const sy = Math.max(0.01, state.level);
+      const sy = state.level <= 0.02 ? 0.01 : (0.58 + 0.42 * state.level);
+      const op = state.level <= 0.02 ? 0 : Math.min(1, state.level * 2.1);
 
       state.cap.svg.style.width = `${w}px`;
       state.cap.svg.style.height = `${h}px`;
@@ -530,7 +536,7 @@
       state.cap.svg.style.setProperty('--ty', ty);
       state.cap.svg.style.setProperty('--snow-scale', syStr);
       state.cap.svg.style.transform = `translate3d(${tx}, ${ty}, 0) scaleY(${syStr})`;
-      state.cap.svg.style.opacity = state.level > 0.03 ? '1' : '0';
+      state.cap.svg.style.opacity = op.toFixed(2);
 
       // Soft twinkling sparkle on ice crystals
       if (typeof nowSec === 'number' && state.level > 0.35) {
@@ -765,7 +771,7 @@
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = tBtn.className + ' snow-toggle';
+      btn.className = tBtn.className.replace(/\btop-theme\b/g, '').trim() + ' snow-toggle';
       btn.setAttribute('data-snow-toggle', '');
       btn.setAttribute('aria-pressed', 'false');
       btn.setAttribute('aria-label', 'تشغيل وضع الثلج');

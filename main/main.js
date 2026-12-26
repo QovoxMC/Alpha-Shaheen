@@ -20,7 +20,17 @@ const kindIcon = k => ({ video: 'video', pdf: 'file', homework: 'clipboard', sub
 const sk = (cls, extra) => { const n = el('div', 'sk ' + cls); if (extra) n.style.cssText = extra; return n; };
 const skCard = () => { const c = el('div', 'sk-card'); c.append(sk('sk-cover'), sk('sk-line w80'), sk('sk-line w60'), sk('sk-line w40')); return c; };
 const hideSkeleton = () => { const s = document.querySelector('#page-skeleton'); if (s) s.hidden = true; };
-function feedback(box, text, type = 'error') { if (!box) return; box.textContent = text; box.dataset.type = type; box.hidden = !text; }
+function feedback(box, text, type = 'error') {
+  if (box) {
+    const showInline = !!(text && type === 'info');
+    box.textContent = showInline ? text : '';
+    box.dataset.type = type;
+    box.hidden = !showInline;
+  }
+  if (text && (type === 'error' || type === 'success' || type === 'info') && typeof window.alphaNotify === 'function') {
+    window.alphaNotify(text, type);
+  }
+}
 function setSidebar(open) { sidebar.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open)); $('.scrim').hidden = !open; }
 function setCollapsed(on, persist = false) {
   document.body.classList.toggle('sidebar-collapsed', on);

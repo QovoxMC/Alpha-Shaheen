@@ -40,7 +40,17 @@ function setError(input, text) {
   if (box) box.textContent = text || '';
   return !text;
 }
-function alertBox(el, text, type = 'error') { el.textContent = text; el.dataset.type = type; el.hidden = !text; }
+function alertBox(el, text, type = 'error') {
+  if (el) {
+    const showInline = !!(text && type === 'info');
+    el.textContent = showInline ? text : '';
+    el.dataset.type = type;
+    el.hidden = !showInline;
+  }
+  if (text && (type === 'error' || type === 'success') && typeof window.alphaNotify === 'function') {
+    window.alphaNotify(text, type);
+  }
+}
 function busy(btn, on) { App.busy(btn, on); tabs.forEach(t => { t.disabled = on; }); $('#step-back').disabled = on; $('#step-next').disabled = on; }
 document.querySelectorAll('[data-phone]').forEach(i => i.addEventListener('input', () => { i.value = Rules.digits(i.value).slice(0, 11); }));
 document.querySelectorAll('[data-reveal]').forEach(b => b.addEventListener('click', () => {

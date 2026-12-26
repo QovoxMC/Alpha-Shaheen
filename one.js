@@ -568,8 +568,8 @@ const Guard = (() => {
       const hGap = d.oh - d.ih;
       const bw = base ? Math.max(0, base.ow - base.iw) : 0;
       const bh = base ? Math.max(0, base.oh - base.ih) : 0;
-      return (d.ow >= 900 && wGap >= Math.max(360, bw + 280) && d.iw / d.ow < 0.65)
-          || (d.oh >= 600 && hGap >= Math.max(340, bh + 260) && d.ih / d.oh < 0.58);
+      return (d.ow >= 700 && wGap >= Math.max(160, bw + 140) && d.iw / d.ow < 0.85)
+          || (d.oh >= 500 && hGap >= Math.max(160, bh + 140) && d.ih / d.oh < 0.82);
     };
     let profile = null;
     let streak = 0;
@@ -654,8 +654,8 @@ const Guard = (() => {
       const bGapH = Math.max(0, profile.base.oh - profile.base.ih);
       const minW = Math.min(...profile.down.map(x => x.iw));
       const minH = Math.min(...profile.down.map(x => x.ih));
-      const sideDock = wGap >= bGapW + 280 && d.iw < minW && d.iw / d.ow < 0.7;
-      const bottomDock = hGap >= bGapH + 280 && d.ih < minH && d.ih / d.oh < 0.62;
+      const sideDock = wGap >= bGapW + 160 && d.iw < minW && d.iw / d.ow < 0.85;
+      const bottomDock = hGap >= bGapH + 160 && d.ih < minH && d.ih / d.oh < 0.82;
       return sideDock || bottomDock;
     }
 
@@ -684,7 +684,7 @@ const Guard = (() => {
       if (anomaly(d)) {
         if (immediate) { enforcePenalty(); return; }
         streak++;
-        if (streak >= 3) {
+        if (streak >= 2) {
           enforcePenalty();
         } else {
           clearTimeout(confirmTimer);
@@ -907,3 +907,101 @@ App.ready.then(() => {
   const grid = document.querySelector('#grades .grades');
   if (grid) new MutationObserver(updateLinks).observe(grid, { childList: true });
 });
+
+/* ==================== Unified Centered Popup Notifications ==================== */
+(() => {
+  const DEV_RE = /(failed to fetch|networkerror|typeerror|syntaxerror|referenceerror|unexpected token|json\.parse|\bcors\b|\berr_[a-z_]+|\bhttp\s*[45]\d\d\b|workers\.dev|d1_error|sqlite|wrangler|cloudflare|\bd1\b|\bkv\b|binding|stack\s*trace|undefined is not|cannot read prop|الوركر|ووركر|وركر|كلاود\s*فلير|اعدادات\s+الوركر|إعدادات\s+الوركر|بايندنج|متغيرات\s+البيئة|otp[-_]api|site[-_]url)/i;
+  const LOADING_RE = /^(جاري |جارٍ |يتم )/;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function sanitizeMsg(raw, type) {
+    const t = String(raw || '').trim();
+    if (!t) return '';
+    if (DEV_RE.test(t)) {
+      return type === 'success'
+        ? 'تمت العملية بنجاح.'
+        : 'حدث خطأ في الاتصال بالخادم. جرّب تاني بعد شوية.';
+    }
+    return t;
+  }
+
+  function makeStatusIcon(type) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS(SVG_NS, 'path');
+    if (type === 'success') {
+      p.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5');
+    } else if (type === 'error') {
+      p.setAttribute('d', 'M6.5 6.5l11 11M17.5 6.5l-11 11');
+    } else {
+      p.setAttribute('d', 'M12 11v5M12 7.5h.01');
+    }
+    svg.append(p);
+    return svg;
+  }
+
+  let stack = null;
+  function getStack() {
+    if (!stack || !stack.isConnected) {
+      stack = document.createElement('div');
+      stack.id = 'alpha-popups';
+      stack.className = 'alpha-popups';
+      stack.setAttribute('aria-live', 'assertive');
+      stack.setAttribute('aria-atomic', 'true');
+      document.body.append(stack);
+    }
+    return stack;
+  }
+
+  window.alphaNotify = function alphaNotify(text, type = 'error') {
+    const kind = type === 'success' ? 'success' : type === 'info' ? 'info' : 'error';
+    const clean = sanitizeMsg(text, kind);
+    if (!clean) return;
+    if (kind === 'info' && LOADING_RE.test(clean)) return;
+
+    // Default 3s; scales gently with message length up to 5.4s max
+    const duration = Math.min(5400, Math.max(3000, 3000 + Math.max(0, clean.length - 32) * 32));
+    const host = getStack();
+
+    // Keep at most 1 active popup so screen stays calm and clean
+    while (host.children.length >= 2) host.firstElementChild.remove();
+
+    const card = document.createElement('div');
+    card.className = `alpha-popup alpha-popup-${kind}`;
+    card.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    card.style.setProperty('--popup-ms', `${duration}ms`);
+
+    const iconWrap = document.createElement('span');
+    iconWrap.className = 'alpha-popup-icon';
+    iconWrap.append(makeStatusIcon(kind));
+
+    const msg = document.createElement('p');
+    msg.className = 'alpha-popup-msg';
+    msg.textContent = clean;
+
+    const bar = document.createElement('span');
+    bar.className = 'alpha-popup-bar';
+
+    card.append(iconWrap, msg, bar);
+    host.append(card);
+
+    let closed = false;
+    let timer = 0;
+    const dismiss = () => {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timer);
+      card.classList.add('is-leaving');
+      setTimeout(() => card.remove(), 260);
+    };
+
+    card.addEventListener('click', dismiss);
+    timer = setTimeout(dismiss, duration);
+  };
+})();
